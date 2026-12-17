@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Sailboat } from '@lucide/vue';
+import logoMark from '../../images/logo-mark.png';
 </script>
 
 <template>
-    <Sailboat aria-hidden="true" />
+    <img :src="logoMark" alt="" aria-hidden="true" class="object-contain" />
 </template>

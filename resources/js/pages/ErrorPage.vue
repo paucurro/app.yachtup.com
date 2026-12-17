@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
-import AppLogoIcon from '@/components/AppLogoIcon.vue';
+import logo from '../../images/logo.png';
 import { Button } from '@/components/ui/button';
 import { dashboard } from '@/routes';
 
@@ -42,11 +42,13 @@ const message = computed(() => messages[props.status] ?? messages[500]);
     <main
         class="flex min-h-svh flex-col items-center justify-center gap-6 bg-background p-6 text-center"
     >
-        <div
-            class="flex size-12 items-center justify-center rounded-xl bg-primary text-primary-foreground"
-        >
-            <AppLogoIcon class="size-7" />
-        </div>
+        <img
+            :src="logo"
+            alt="YachtUp"
+            width="448"
+            height="138"
+            class="h-14 w-auto"
+        />
         <p class="text-sm font-semibold text-muted-foreground">{{ status }}</p>
         <h1 class="text-2xl font-semibold">{{ $t(message.title) }}</h1>
         <p class="max-w-md text-muted-foreground">

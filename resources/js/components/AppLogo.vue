@@ -1,16 +1,24 @@
 <script setup lang="ts">
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
+import logo from '../../images/logo.png';
 </script>
 
 <template>
+    <!-- Collapsed sidebar: only the gear fits. -->
+    <AppLogoIcon
+        class="hidden size-8 shrink-0 group-data-[collapsible=icon]:block"
+    />
     <div
-        class="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground"
+        class="flex min-w-0 flex-1 flex-col group-data-[collapsible=icon]:hidden"
     >
-        <AppLogoIcon class="size-5" />
-    </div>
-    <div class="ml-1 grid flex-1 text-left text-sm leading-tight">
-        <span class="truncate font-semibold">YachtUp</span>
-        <span class="truncate text-xs text-muted-foreground">{{
+        <img
+            :src="logo"
+            alt="YachtUp"
+            width="448"
+            height="138"
+            class="h-8 w-auto self-start"
+        />
+        <span class="truncate text-xs leading-tight text-muted-foreground">{{
             $t('Work reports')
         }}</span>
     </div>

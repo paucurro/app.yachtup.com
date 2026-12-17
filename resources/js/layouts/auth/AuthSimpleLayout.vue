@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import AppLogoIcon from '@/components/AppLogoIcon.vue';
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
+import logo from '../../../images/logo.png';
 
 defineProps<{
     title?: string;
@@ -20,13 +20,17 @@ defineProps<{
                 <div class="flex flex-col gap-8">
                     <div class="flex flex-col items-center gap-4">
                         <div class="flex flex-col items-center gap-2">
-                            <div
-                                class="flex size-12 items-center justify-center rounded-xl bg-primary text-primary-foreground"
+                            <img
+                                :src="logo"
+                                alt="YachtUp"
+                                width="448"
+                                height="138"
+                                class="h-20 w-auto"
+                            />
+                            <span
+                                class="text-sm font-semibold tracking-tight text-muted-foreground"
                             >
-                                <AppLogoIcon class="size-7" />
-                            </div>
-                            <span class="text-sm font-semibold tracking-tight">
-                                YachtUp · {{ $t('Work reports') }}
+                                {{ $t('Work reports') }}
                             </span>
                         </div>
                         <div class="space-y-2 text-center">
