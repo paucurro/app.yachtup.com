@@ -2,8 +2,12 @@
 
 namespace App\Enums;
 
+use App\Enums\Concerns\HasOptions;
+
 enum Role: string
 {
+    use HasOptions;
+
     case Admin = 'admin';
     case Office = 'oficina';
     case Technician = 'tecnico';

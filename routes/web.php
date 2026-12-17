@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Catalog\AbsenceTypeController;
 use App\Http\Controllers\Catalog\PortController;
+use App\Http\Controllers\Catalog\VehicleController;
 use App\Http\Controllers\LocaleController;
 use Illuminate\Support\Facades\Route;
 
@@ -32,9 +34,21 @@ Route::middleware('auth')->group(function () {
         Route::inertia('facturacion', 'ComingSoon', ['section' => 'Billing', 'phase' => 4])->name('billing.index');
     });
 
-    Route::middleware('can:access-admin')->group(function () {
+    Route::middleware(['can:access-admin', 'precognitive'])->group(function () {
         Route::inertia('usuarios', 'ComingSoon', ['section' => 'Users', 'phase' => 1])->name('users.index');
-        Route::inertia('configuracion', 'ComingSoon', ['section' => 'Configuration', 'phase' => 4])->name('configuration.index');
+        Route::inertia('configuracion', 'configuration/Index')->name('configuration.index');
+
+        Route::prefix('configuracion')->group(function () {
+            Route::resource('vehiculos', VehicleController::class)
+                ->only(['index', 'store', 'update', 'destroy'])
+                ->parameters(['vehiculos' => 'vehicle'])
+                ->names('vehicles');
+
+            Route::resource('tipos-ausencia', AbsenceTypeController::class)
+                ->only(['index', 'store', 'update', 'destroy'])
+                ->parameters(['tipos-ausencia' => 'absenceType'])
+                ->names('absence-types');
+        });
     });
 });
 

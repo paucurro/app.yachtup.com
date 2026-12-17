@@ -2,8 +2,12 @@
 
 namespace App\Enums;
 
+use App\Enums\Concerns\HasOptions;
+
 enum VehicleType: string
 {
+    use HasOptions;
+
     case Van = 'furgoneta';
     case Car = 'coche';
     case Tender = 'embarcacion';
