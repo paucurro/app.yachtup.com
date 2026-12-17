@@ -31,3 +31,27 @@ export type StaffUser = {
     locale: string;
     active: boolean;
 };
+
+export type ClientContact = {
+    id: number;
+    name: string;
+    position: string | null;
+    phone: string | null;
+    email: string | null;
+};
+
+export type Client = {
+    id: number;
+    name: string;
+    tax_id: string | null;
+    phone: string | null;
+    email: string | null;
+    address: string | null;
+    postal_code: string | null;
+    city: string | null;
+    province: string | null;
+    notes: string | null;
+    factusol_code: string | null;
+    contacts?: ClientContact[];
+    contacts_count?: number;
+};
