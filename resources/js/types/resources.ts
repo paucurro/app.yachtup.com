@@ -22,3 +22,10 @@ export type Option<V = string | number> = {
     value: V;
     label: string;
 };
+
+/** An option returned by a server-side search (see RemotePicker). */
+export type PickerOption = {
+    value: number;
+    label: string;
+    detail?: string | null;
+};

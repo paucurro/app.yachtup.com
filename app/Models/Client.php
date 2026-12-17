@@ -34,4 +34,12 @@ class Client extends Model
     {
         return $this->hasMany(ClientContact::class)->orderBy('name');
     }
+
+    /**
+     * @return HasMany<Boat, $this>
+     */
+    public function boats(): HasMany
+    {
+        return $this->hasMany(Boat::class)->orderBy('name');
+    }
 }

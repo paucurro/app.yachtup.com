@@ -59,7 +59,7 @@ class ClientController extends Controller
         Gate::authorize('view', $client);
 
         return Inertia::render('clients/Show', [
-            'client' => ClientResource::make($client->load('contacts')),
+            'client' => ClientResource::make($client->load(['contacts', 'boats.port'])),
         ]);
     }
 
@@ -86,6 +86,7 @@ class ClientController extends Controller
         $response = Gate::inspect('delete', $client);
 
         if ($response->denied()) {
+            abort_if($response->message() === null, 403);
             $this->toast((string) $response->message(), 'error');
 
             return back();

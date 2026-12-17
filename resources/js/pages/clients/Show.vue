@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { Head, Link, setLayoutProps } from '@inertiajs/vue3';
-import { Mail, Pencil, Phone, Trash2 } from '@lucide/vue';
+import { Mail, Pencil, Phone, Plus, Sailboat, Trash2 } from '@lucide/vue';
 import { computed } from 'vue';
 import ClientController from '@/actions/App/Http/Controllers/Office/ClientController';
 import ConfirmAction from '@/components/app/ConfirmAction.vue';
 import PageContainer from '@/components/app/PageContainer.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
 import { Button } from '@/components/ui/button';
+import { create as createBoat, show as showBoat } from '@/routes/boats';
 import { edit, index, show } from '@/routes/clients';
 import type { Client } from '@/types';
 
@@ -166,6 +167,55 @@ const fullAddress = computed(() =>
                                 <Mail />
                             </a>
                         </Button>
+                    </li>
+                </ul>
+            </section>
+
+            <section class="rounded-xl border bg-card p-4 md:p-6 lg:col-span-3">
+                <div
+                    class="mb-4 flex flex-wrap items-center justify-between gap-3"
+                >
+                    <h2 class="font-semibold">{{ $t('Boats') }}</h2>
+                    <Button variant="outline" as-child>
+                        <Link
+                            :href="createBoat({ query: { client: client.id } })"
+                        >
+                            <Plus />
+                            {{ $t('New boat') }}
+                        </Link>
+                    </Button>
+                </div>
+                <p
+                    v-if="!client.boats?.length"
+                    class="text-sm text-muted-foreground"
+                >
+                    {{ $t('No boats yet.') }}
+                </p>
+                <ul v-else class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    <li v-for="boat in client.boats" :key="boat.id">
+                        <Link
+                            :href="showBoat(boat.id)"
+                            class="flex items-center gap-3 rounded-lg border p-3 hover:bg-accent"
+                        >
+                            <Sailboat
+                                class="size-5 shrink-0 text-muted-foreground"
+                                aria-hidden="true"
+                            />
+                            <div class="min-w-0 flex-1">
+                                <p class="truncate font-medium">
+                                    {{ boat.name }}
+                                </p>
+                                <p
+                                    class="truncate text-sm text-muted-foreground"
+                                >
+                                    {{
+                                        [boat.model, boat.port?.name]
+                                            .filter(Boolean)
+                                            .join(' · ') || '—'
+                                    }}
+                                </p>
+                            </div>
+                        </Link>
                     </li>
                 </ul>
             </section>

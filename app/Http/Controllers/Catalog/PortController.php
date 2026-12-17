@@ -21,6 +21,7 @@ class PortController extends Controller
         $search = trim((string) $request->query('search', ''));
 
         $ports = Port::query()
+            ->withCount('boats')
             ->when($search !== '', fn ($query) => $query->whereAny(['name', 'locality', 'notes'], 'like', "%{$search}%"))
             ->orderBy('name')
             ->paginate(20)
@@ -52,7 +53,14 @@ class PortController extends Controller
 
     public function destroy(Port $port): RedirectResponse
     {
-        Gate::authorize('delete', $port);
+        $response = Gate::inspect('delete', $port);
+
+        if ($response->denied()) {
+            abort_if($response->message() === null, 403);
+            $this->toast((string) $response->message(), 'error');
+
+            return back();
+        }
 
         $port->delete();
 

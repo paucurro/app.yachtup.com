@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\Client;
 use App\Models\User;
+use Illuminate\Auth\Access\Response;
 
 class ClientPolicy
 {
@@ -27,8 +28,14 @@ class ClientPolicy
         return $user->role->canAccessOffice();
     }
 
-    public function delete(User $user, Client $client): bool
+    public function delete(User $user, Client $client): Response
     {
-        return $user->role->canAccessOffice();
+        if (! $user->role->canAccessOffice()) {
+            return Response::deny();
+        }
+
+        return $client->boats()->exists()
+            ? Response::deny(__('This client has boats. Delete or move them first.'))
+            : Response::allow();
     }
 }

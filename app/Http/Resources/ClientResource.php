@@ -29,6 +29,7 @@ class ClientResource extends JsonResource
             'notes' => $this->notes,
             'factusol_code' => $this->factusol_code,
             'contacts' => ClientContactResource::collection($this->whenLoaded('contacts')),
+            'boats' => BoatResource::collection($this->whenLoaded('boats')),
             'contacts_count' => $this->whenCounted('contacts'),
         ];
     }

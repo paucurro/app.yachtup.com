@@ -54,4 +54,27 @@ export type Client = {
     factusol_code: string | null;
     contacts?: ClientContact[];
     contacts_count?: number;
+    boats?: Boat[];
+};
+
+export type TechSheet = {
+    engine_oil_liters?: number | null;
+    engine_oil_type?: string | null;
+    filters?: { name: string; reference?: string | null }[];
+    materials?: string | null;
+};
+
+export type Boat = {
+    id: number;
+    name: string;
+    model: string | null;
+    registration: string | null;
+    client_id: number;
+    port_id: number | null;
+    pontoon: string | null;
+    berth: string | null;
+    tech_sheet: TechSheet | null;
+    notes: string | null;
+    client?: { id: number; name: string };
+    port?: { id: number; name: string } | null;
 };
