@@ -6,11 +6,6 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/password/confirm';
-import {
-    index as confirmOptions,
-    store as confirmStore,
-} from '@/actions/Laravel/Passkeys/Http/Controllers/PasskeyConfirmationController';
-import PasskeyVerify from '@/components/PasskeyVerify.vue';
 
 defineOptions({
     layout: {
@@ -22,17 +17,7 @@ defineOptions({
 </script>
 
 <template>
-    <Head title="Confirm password" />
-
-    <PasskeyVerify
-        :routes="{
-            options: confirmOptions(),
-            submit: confirmStore(),
-        }"
-        label="Confirm with passkey"
-        loading-label="Confirming..."
-        separator="Or confirm with password"
-    />
+    <Head :title="$t('Confirm password')" />
 
     <Form
         v-bind="store.form()"
@@ -41,7 +26,7 @@ defineOptions({
     >
         <div class="space-y-6">
             <div class="grid gap-2">
-                <Label htmlFor="password">Password</Label>
+                <Label for="password">{{ $t('Password') }}</Label>
                 <PasswordInput
                     id="password"
                     name="password"
@@ -49,6 +34,7 @@ defineOptions({
                     required
                     autocomplete="current-password"
                     autofocus
+                    :aria-invalid="!!errors.password"
                 />
 
                 <InputError :message="errors.password" />
@@ -56,12 +42,13 @@ defineOptions({
 
             <div class="flex items-center">
                 <Button
+                    size="lg"
                     class="w-full"
                     :disabled="processing"
                     data-test="confirm-password-button"
                 >
                     <Spinner v-if="processing" />
-                    Confirm password
+                    {{ $t('Confirm password') }}
                 </Button>
             </div>
         </div>

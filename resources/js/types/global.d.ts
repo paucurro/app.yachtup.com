@@ -1,5 +1,7 @@
 import type { Directive } from 'vue';
 import type { Auth } from '@/types/auth';
+import type { AppNavGroup, LocaleOption } from '@/types/navigation';
+import type { trans } from '@/lib/i18n';
 
 // Extend ImportMeta interface for Vite...
 declare module 'vite/client' {
@@ -19,6 +21,10 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             name: string;
             auth: Auth;
+            navigation: AppNavGroup[];
+            locale: string;
+            locales: LocaleOption[];
+            translations: Record<string, string>;
             sidebarOpen: boolean;
             [key: string]: unknown;
         };
@@ -31,6 +37,7 @@ declare module 'vue' {
     }
 
     interface ComponentCustomProperties {
+        $t: typeof trans;
         $inertia: typeof Router;
         $page: Page;
         $headManager: ReturnType<typeof createHeadManager>;
