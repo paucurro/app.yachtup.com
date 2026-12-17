@@ -78,3 +78,27 @@ export type Boat = {
     client?: { id: number; name: string };
     port?: { id: number; name: string } | null;
 };
+
+export type FieldType = 'texto' | 'numero' | 'selector' | 'casilla';
+
+export type FieldDefinition = {
+    key: string;
+    label: string;
+    type: FieldType;
+    required: boolean;
+    options?: string[];
+};
+
+export type FieldAnswer = string | number | boolean | null;
+
+export type WorkOrderTypeMode = 'campos' | 'texto_libre';
+
+export type WorkOrderType = {
+    id: number;
+    name: string;
+    color: string;
+    mode: WorkOrderTypeMode;
+    mode_label: string;
+    fields_schema: FieldDefinition[];
+    active: boolean;
+};

@@ -4,6 +4,7 @@ use App\Models\AbsenceType;
 use App\Models\Port;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Models\WorkOrderType;
 use Database\Seeders\DatabaseSeeder;
 
 test('the demo data covers every role and the four islands', function () {
@@ -16,7 +17,9 @@ test('the demo data covers every role and the four islands', function () {
         ->and(Port::query()->distinct()->pluck('notes')->sort()->values()->all())
         ->toBe(['Formentera', 'Ibiza', 'Mallorca', 'Menorca'])
         ->and(Vehicle::query()->count())->toBe(5)
-        ->and(AbsenceType::query()->where('blocks_assignment', true)->count())->toBe(3);
+        ->and(AbsenceType::query()->where('blocks_assignment', true)->count())->toBe(3)
+        ->and(WorkOrderType::query()->where('mode', 'campos')->count())->toBe(3)
+        ->and(WorkOrderType::query()->count())->toBe(7);
 });
 
 test('seeding twice does not duplicate data', function () {

@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
             PortSeeder::class,
             VehicleSeeder::class,
             AbsenceTypeSeeder::class,
+            WorkOrderTypeSeeder::class,
         ]);
 
         // Demo users share a known password: never in production.

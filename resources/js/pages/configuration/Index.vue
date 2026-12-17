@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { CalendarOff, ChevronRight, Truck } from '@lucide/vue';
+import { CalendarOff, ChevronRight, ClipboardList, Truck } from '@lucide/vue';
 import PageContainer from '@/components/app/PageContainer.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
 import { index as configurationIndex } from '@/routes/configuration';
 import { index as absenceTypesIndex } from '@/routes/absence-types';
 import { index as vehiclesIndex } from '@/routes/vehicles';
+import { index as workOrderTypesIndex } from '@/routes/work-order-types';
 
 defineOptions({
     layout: {
@@ -14,6 +15,13 @@ defineOptions({
 });
 
 const sections = [
+    {
+        title: 'Job types',
+        description:
+            'Calendar colour and the report form for each kind of job.',
+        href: workOrderTypesIndex(),
+        icon: ClipboardList,
+    },
     {
         title: 'Vehicles',
         description: 'Vans, cars and tenders used to travel to the boats.',

@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Catalog\AbsenceTypeController;
 use App\Http\Controllers\Catalog\PortController;
 use App\Http\Controllers\Catalog\VehicleController;
+use App\Http\Controllers\Catalog\WorkOrderTypeController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Office\BoatController;
 use App\Http\Controllers\Office\ClientController;
@@ -63,6 +64,11 @@ Route::middleware('auth')->group(function () {
                 ->only(['index', 'store', 'update', 'destroy'])
                 ->parameters(['tipos-ausencia' => 'absenceType'])
                 ->names('absence-types');
+
+            Route::resource('tipos-trabajo', WorkOrderTypeController::class)
+                ->except(['show'])
+                ->parameters(['tipos-trabajo' => 'workOrderType'])
+                ->names('work-order-types');
         });
     });
 });
