@@ -2,7 +2,12 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\Language;
+use App\Http\Resources\AuthUserResource;
+use App\Services\NavigationBuilder;
+use App\Services\TranslationCatalog;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -35,12 +40,21 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $locale = app()->getLocale();
+        $user = $request->user();
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
-                'user' => $request->user(),
+                'user' => $user ? AuthUserResource::make($user)->resolve($request) : null,
             ],
+            'navigation' => fn () => $user ? app(NavigationBuilder::class)->for($user) : [],
+            'locale' => $locale,
+            'locales' => Language::options(),
+            // Sent once per language: the client keeps it until the language changes.
+            'translations' => Inertia::once(fn () => app(TranslationCatalog::class)->forLocale($locale))
+                ->as("translations.{$locale}"),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

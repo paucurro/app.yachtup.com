@@ -2,9 +2,12 @@
 
 namespace App\Providers;
 
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -24,6 +27,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureTranslations();
+        $this->configureGates();
     }
 
     /**
@@ -46,5 +51,23 @@ class AppServiceProvider extends ServiceProvider
                 ->uncompromised()
             : null,
         );
+    }
+
+    /**
+     * App UI strings live in lang/ui/{locale}.json, apart from the laravel-lang files.
+     */
+    protected function configureTranslations(): void
+    {
+        Lang::addJsonPath(lang_path('ui'));
+    }
+
+    /**
+     * Role-based access to app areas. Model-level permissions go in Policies.
+     */
+    protected function configureGates(): void
+    {
+        Gate::define('access-office', fn (User $user): bool => $user->role->canAccessOffice());
+        Gate::define('access-admin', fn (User $user): bool => $user->role->isAdmin());
+        Gate::define('access-technician-area', fn (User $user): bool => $user->role->isTechnician());
     }
 }

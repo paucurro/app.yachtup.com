@@ -1,92 +1,89 @@
 <?php
 
-namespace Tests\Feature\Auth;
-
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\RateLimiter;
-use Laravel\Fortify\Features;
-use Tests\TestCase;
+use Inertia\Testing\AssertableInertia as Assert;
 
-class AuthenticationTest extends TestCase
-{
-    use RefreshDatabase;
+test('login screen can be rendered', function () {
+    $this->get(route('login'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('auth/Login')
+            ->where('canResetPassword', true));
+});
 
-    public function test_login_screen_can_be_rendered()
-    {
-        $response = $this->get(route('login'));
+test('users can authenticate using the login screen', function () {
+    $user = User::factory()->create();
 
-        $response->assertOk();
-    }
+    $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ])->assertRedirect(route('dashboard', absolute: false));
 
-    public function test_users_can_authenticate_using_the_login_screen()
-    {
-        $user = User::factory()->create();
+    $this->assertAuthenticatedAs($user);
+});
 
-        $response = $this->post(route('login.store'), [
-            'email' => $user->email,
-            'password' => 'password',
-        ]);
+test('users can not authenticate with invalid password', function () {
+    $user = User::factory()->create();
 
-        $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard', absolute: false));
-    }
+    $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'wrong-password',
+    ])->assertSessionHasErrors('email');
 
-    public function test_users_with_two_factor_enabled_are_redirected_to_two_factor_challenge()
-    {
-        $this->skipUnlessFortifyHas(Features::twoFactorAuthentication());
+    $this->assertGuest();
+});
 
-        Features::twoFactorAuthentication([
-            'confirm' => true,
-            'confirmPassword' => true,
-        ]);
+test('inactive users can not log in and are told why', function () {
+    $user = User::factory()->inactive()->create();
 
-        $user = User::factory()->withTwoFactor()->create();
+    $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ])->assertSessionHasErrors([
+        'email' => 'Esta cuenta está desactivada. Ponte en contacto con la oficina.',
+    ]);
 
-        $response = $this->post(route('login'), [
-            'email' => $user->email,
-            'password' => 'password',
-        ]);
+    $this->assertGuest();
+});
 
-        $response->assertRedirect(route('two-factor.login'));
-        $response->assertSessionHas('login.id', $user->id);
-        $this->assertGuest();
-    }
+test('a user deactivated during their session is logged out', function () {
+    $user = User::factory()->create();
 
-    public function test_users_can_not_authenticate_with_invalid_password()
-    {
-        $user = User::factory()->create();
+    $this->actingAs($user)->get(route('dashboard'))->assertOk();
 
-        $this->post(route('login.store'), [
-            'email' => $user->email,
-            'password' => 'wrong-password',
-        ]);
+    $user->update(['active' => false]);
 
-        $this->assertGuest();
-    }
+    $this->get(route('dashboard'))->assertRedirect(route('login'));
+    $this->assertGuest();
+});
 
-    public function test_users_can_logout()
-    {
-        $user = User::factory()->create();
+test('users can logout', function () {
+    $user = User::factory()->create();
 
-        $response = $this->actingAs($user)->post(route('logout'));
+    $this->actingAs($user)->post(route('logout'))->assertRedirect(route('home'));
 
-        $response->assertRedirect(route('home'));
+    $this->assertGuest();
+});
 
-        $this->assertGuest();
-    }
+test('users are rate limited', function () {
+    $user = User::factory()->create();
 
-    public function test_users_are_rate_limited()
-    {
-        $user = User::factory()->create();
+    RateLimiter::increment(md5('login'.implode('|', [$user->email, '127.0.0.1'])), amount: 5);
 
-        RateLimiter::increment(md5('login'.implode('|', [$user->email, '127.0.0.1'])), amount: 5);
+    $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'wrong-password',
+    ])->assertTooManyRequests();
+});
 
-        $response = $this->post(route('login.store'), [
-            'email' => $user->email,
-            'password' => 'wrong-password',
-        ]);
-
-        $response->assertTooManyRequests();
-    }
-}
+test('there is no public registration, email verification, 2FA or passkeys', function (string $method, string $uri) {
+    $this->{$method}($uri)->assertNotFound();
+})->with([
+    ['get', '/register'],
+    ['post', '/register'],
+    ['get', '/email/verify'],
+    ['post', '/two-factor-challenge'],
+    ['post', '/user/two-factor-authentication'],
+    ['get', '/passkeys/login/options'],
+]);
