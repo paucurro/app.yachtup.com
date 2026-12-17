@@ -20,3 +20,14 @@ export type AbsenceType = {
     color: string;
     blocks_assignment: boolean;
 };
+
+export type StaffUser = {
+    id: number;
+    name: string;
+    email: string;
+    role: 'admin' | 'oficina' | 'tecnico';
+    role_label: string;
+    color: string | null;
+    locale: string;
+    active: boolean;
+};

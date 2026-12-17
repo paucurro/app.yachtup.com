@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Catalog\AbsenceTypeController;
 use App\Http\Controllers\Catalog\PortController;
 use App\Http\Controllers\Catalog\VehicleController;
@@ -35,7 +36,13 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::middleware(['can:access-admin', 'precognitive'])->group(function () {
-        Route::inertia('usuarios', 'ComingSoon', ['section' => 'Users', 'phase' => 1])->name('users.index');
+        Route::resource('usuarios', UserController::class)
+            ->only(['index', 'store', 'update'])
+            ->parameters(['usuarios' => 'user'])
+            ->names('users');
+        Route::post('usuarios/{user}/acceso', [UserController::class, 'sendAccess'])
+            ->middleware('throttle:6,1')
+            ->name('users.send-access');
         Route::inertia('configuracion', 'configuration/Index')->name('configuration.index');
 
         Route::prefix('configuracion')->group(function () {
