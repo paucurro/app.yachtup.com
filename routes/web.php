@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Catalog\PortController;
 use App\Http\Controllers\LocaleController;
 use Illuminate\Support\Facades\Route;
 
@@ -18,7 +19,12 @@ Route::middleware('auth')->group(function () {
         Route::inertia('mis-trabajos', 'ComingSoon', ['section' => 'My jobs', 'phase' => 2])->name('my-jobs.index');
     });
 
-    Route::middleware('can:access-office')->group(function () {
+    Route::middleware(['can:access-office', 'precognitive'])->group(function () {
+        Route::resource('puertos', PortController::class)
+            ->only(['index', 'store', 'update', 'destroy'])
+            ->parameters(['puertos' => 'port'])
+            ->names('ports');
+
         Route::inertia('trabajos', 'ComingSoon', ['section' => 'Jobs', 'phase' => 1])->name('jobs.index');
         Route::inertia('clientes', 'ComingSoon', ['section' => 'Clients', 'phase' => 1])->name('clients.index');
         Route::inertia('barcos', 'ComingSoon', ['section' => 'Boats', 'phase' => 1])->name('boats.index');

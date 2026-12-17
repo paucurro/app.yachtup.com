@@ -4,12 +4,16 @@ namespace App\Providers;
 
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Inertia\ExceptionResponse;
+use Inertia\Inertia;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -29,6 +33,7 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
         $this->configureTranslations();
         $this->configureGates();
+        $this->configureErrorPages();
     }
 
     /**
@@ -37,6 +42,12 @@ class AppServiceProvider extends ServiceProvider
     protected function configureDefaults(): void
     {
         Date::use(CarbonImmutable::class);
+
+        // Catch N+1 queries while developing.
+        Model::preventLazyLoading(! app()->isProduction());
+
+        // Spanish URLs: /clientes/crear, /clientes/{client}/editar.
+        Route::resourceVerbs(['create' => 'crear', 'edit' => 'editar']);
 
         DB::prohibitDestructiveCommands(
             app()->isProduction(),
@@ -69,5 +80,26 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('access-office', fn (User $user): bool => $user->role->canAccessOffice());
         Gate::define('access-admin', fn (User $user): bool => $user->role->isAdmin());
         Gate::define('access-technician-area', fn (User $user): bool => $user->role->isTechnician());
+    }
+
+    /**
+     * Friendly, translated error pages instead of the default HTML ones.
+     * Server errors keep the detailed debug page while developing.
+     */
+    protected function configureErrorPages(): void
+    {
+        Inertia::handleExceptionsUsing(function (ExceptionResponse $response) {
+            $status = $response->statusCode();
+
+            if ($status >= 500 && config('app.debug')) {
+                return null;
+            }
+
+            if (in_array($status, [403, 404, 429, 500, 503], true)) {
+                return $response->render('ErrorPage', ['status' => $status])->withSharedData();
+            }
+
+            return null;
+        });
     }
 }

@@ -28,6 +28,7 @@ class NavigationBuilder
         'Management' => [
             ['clients', 'Clients', 'clients.index', 'contact', 'access-office', true],
             ['boats', 'Boats', 'boats.index', 'sailboat', 'access-office', false],
+            ['ports', 'Ports', 'ports.index', 'anchor', 'access-office', false],
             ['absences', 'Absences', 'absences.index', 'calendar-off', 'access-office', false],
             ['billing', 'Billing', 'billing.index', 'receipt-euro', 'access-office', false],
         ],

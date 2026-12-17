@@ -13,6 +13,9 @@ abstract class TestCase extends BaseTestCase
 
         // The test client defaults to "en-us"; our users' browsers are mostly Spanish.
         $this->withHeader('Accept-Language', 'es-ES,es;q=0.9');
+
+        // Pages are rendered server-side by Inertia; the built assets are not needed.
+        $this->withoutVite();
     }
 
     protected function skipUnlessFortifyHas(string $feature, ?string $message = null): void

@@ -1,4 +1,5 @@
 import {
+    Anchor,
     CalendarDays,
     CalendarOff,
     CircleHelp,
@@ -15,6 +16,7 @@ import type { LucideIcon } from '@lucide/vue';
 
 /** Icon names sent by the server navigation, mapped to Lucide components. */
 const icons: Record<string, LucideIcon> = {
+    anchor: Anchor,
     'calendar-days': CalendarDays,
     'calendar-off': CalendarOff,
     'clipboard-list': ClipboardList,

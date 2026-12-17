@@ -1,0 +1,24 @@
+/** A Laravel paginator wrapped in an API Resource collection. */
+export type Paginated<T> = {
+    data: T[];
+    links: {
+        first: string | null;
+        last: string | null;
+        prev: string | null;
+        next: string | null;
+    };
+    meta: {
+        current_page: number;
+        from: number | null;
+        last_page: number;
+        per_page: number;
+        to: number | null;
+        total: number;
+        path: string;
+    };
+};
+
+export type Option<V = string | number> = {
+    value: V;
+    label: string;
+};
