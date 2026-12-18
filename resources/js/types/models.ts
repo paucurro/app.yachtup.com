@@ -215,3 +215,55 @@ export type PlanningConflict = {
     blocking: boolean;
     message: string;
 };
+
+export type CalendarViewValue = 'day' | 'week' | '2weeks' | 'month';
+
+export type BoardAssignment = {
+    id: number;
+    work_order_id: number;
+    code: string;
+    title: string;
+    boat: string;
+    port: string | null;
+    type: string;
+    color: string;
+    status: string;
+    starts_at: string | null;
+    ends_at: string | null;
+};
+
+export type BoardAbsence = {
+    id: number;
+    label: string;
+    color: string;
+    half_day: boolean;
+};
+
+export type BoardDay = {
+    date: string;
+    is_weekend: boolean;
+    is_today: boolean;
+    holidays: string[];
+};
+
+export type BoardRow = {
+    user: { id: number; name: string; color: string | null };
+    cells: Record<
+        string,
+        { assignments: BoardAssignment[]; absences: BoardAbsence[] }
+    >;
+};
+
+export type CalendarBoardData = {
+    period: {
+        view: CalendarViewValue;
+        date: string;
+        from: string;
+        to: string;
+        prev: string;
+        next: string;
+        today: string;
+    };
+    days: BoardDay[];
+    rows: BoardRow[];
+};

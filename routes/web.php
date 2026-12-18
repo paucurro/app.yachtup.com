@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\Catalog\AbsenceTypeController;
 use App\Http\Controllers\Catalog\HolidayController;
 use App\Http\Controllers\Catalog\PortController;
@@ -15,6 +16,7 @@ use App\Http\Controllers\Office\ClientLookupController;
 use App\Http\Controllers\Office\PlanningCheckController;
 use App\Http\Controllers\Office\WorkOrderAssignmentController;
 use App\Http\Controllers\Office\WorkOrderController;
+use App\Http\Controllers\Office\WorkOrderLookupController;
 use App\Http\Controllers\Office\WorkOrderStatusController;
 use Illuminate\Support\Facades\Route;
 
@@ -27,7 +29,7 @@ Route::put('idioma', [LocaleController::class, 'update'])
 Route::middleware('auth')->group(function () {
     Route::inertia('inicio', 'Dashboard')->name('dashboard');
 
-    Route::inertia('calendario', 'ComingSoon', ['section' => 'Calendar', 'phase' => 2])->name('calendar.index');
+    Route::get('calendario', CalendarController::class)->name('calendar.index');
 
     Route::middleware('can:access-technician-area')->group(function () {
         Route::inertia('mis-trabajos', 'ComingSoon', ['section' => 'My jobs', 'phase' => 2])->name('my-jobs.index');
@@ -39,6 +41,7 @@ Route::middleware('auth')->group(function () {
             ->parameters(['puertos' => 'port'])
             ->names('ports');
 
+        Route::get('trabajos/buscar', WorkOrderLookupController::class)->name('work-orders.lookup');
         Route::resource('trabajos', WorkOrderController::class)
             ->parameters(['trabajos' => 'workOrder'])
             ->names('work-orders');
