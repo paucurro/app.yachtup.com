@@ -13,17 +13,20 @@ class ChangeWorkOrderStatus
     /**
      * Move a job to the next or previous status and record who did it.
      * Automatic changes (first assignment, first report) carry the user that triggered them.
+     * Invoicing and payment also save their data (number, dates, amount).
+     *
+     * @param  array<string, mixed>  $attributes
      */
-    public function handle(WorkOrder $workOrder, WorkOrderStatus $to, ?User $user, bool $automatic = false): WorkOrder
+    public function handle(WorkOrder $workOrder, WorkOrderStatus $to, ?User $user, bool $automatic = false, array $attributes = []): WorkOrder
     {
         if (! $workOrder->status->isNextTo($to)) {
             throw new InvalidArgumentException("A job cannot go from {$workOrder->status->value} to {$to->value}.");
         }
 
-        return DB::transaction(function () use ($workOrder, $to, $user, $automatic) {
+        return DB::transaction(function () use ($workOrder, $to, $user, $automatic, $attributes) {
             $from = $workOrder->status;
 
-            $workOrder->forceFill(['status' => $to])->save();
+            $workOrder->forceFill([...$attributes, 'status' => $to])->save();
 
             $workOrder->statusChanges()->create([
                 'from_status' => $from,

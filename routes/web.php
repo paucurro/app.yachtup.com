@@ -13,6 +13,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DisplayController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Office\AbsenceController;
+use App\Http\Controllers\Office\BillingController;
 use App\Http\Controllers\Office\BoatController;
 use App\Http\Controllers\Office\BoatLookupController;
 use App\Http\Controllers\Office\ClientController;
@@ -100,7 +101,7 @@ Route::middleware('auth')->group(function () {
             ->only(['index', 'store', 'show', 'update', 'destroy'])
             ->parameters(['ausencias' => 'absence'])
             ->names('absences');
-        Route::inertia('facturacion', 'ComingSoon', ['section' => 'Billing', 'phase' => 4])->name('billing.index');
+        Route::get('facturacion', BillingController::class)->name('billing.index');
     });
 
     Route::middleware(['can:access-admin', 'precognitive'])->group(function () {

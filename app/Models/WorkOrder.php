@@ -27,6 +27,10 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
  * @property string $title
  * @property string|null $description
  * @property WorkOrderStatus $status
+ * @property string|null $invoice_number
+ * @property CarbonImmutable|null $invoiced_on
+ * @property string|null $invoiced_amount
+ * @property CarbonImmutable|null $paid_on
  * @property int|null $created_by
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
@@ -59,6 +63,9 @@ class WorkOrder extends Model
     {
         return [
             'status' => WorkOrderStatus::class,
+            'invoiced_on' => 'immutable_date',
+            'invoiced_amount' => 'decimal:2',
+            'paid_on' => 'immutable_date',
         ];
     }
 

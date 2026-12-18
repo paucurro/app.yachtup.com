@@ -143,3 +143,11 @@ export function formatDuration(minutes: number): string {
 
     return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
 }
+
+/** An amount in euros in the interface language: "1.250,40 €". */
+export function formatMoney(amount: number): string {
+    return new Intl.NumberFormat(usePage().props.locale ?? 'es', {
+        style: 'currency',
+        currency: 'EUR',
+    }).format(amount);
+}

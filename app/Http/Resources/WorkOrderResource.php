@@ -7,6 +7,7 @@ use App\Models\Report;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderMaterial;
 use App\Models\WorkOrderStatusChange;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -32,6 +33,14 @@ class WorkOrderResource extends JsonResource
             'previous_status' => $this->status->previous() ? $this->statusData($this->status->previous()) : null,
             'next_status' => $this->status->next() ? $this->statusData($this->status->next()) : null,
             'created_at' => $this->created_at->toIso8601String(),
+            'invoice_number' => $this->invoice_number,
+            'invoiced_on' => $this->invoiced_on?->toDateString(),
+            'invoiced_amount' => $this->invoiced_amount === null ? null : (float) $this->invoiced_amount,
+            'paid_on' => $this->paid_on?->toDateString(),
+            'finished_at' => $this->whenHas('finished_at', fn ($value) => $value ? CarbonImmutable::parse($value)->toIso8601String() : null),
+            'worked_minutes' => $this->whenHas('worked_minutes', fn ($value) => (int) $value),
+            'reports_count' => $this->whenCounted('reports'),
+            'unsigned_reports_count' => $this->whenHas('unsigned_reports_count', fn ($value) => (int) $value),
             'client' => $this->whenLoaded('client', fn () => ['id' => $this->client->id, 'name' => $this->client->name]),
             'boat' => $this->whenLoaded('boat', fn () => [
                 'id' => $this->boat->id,

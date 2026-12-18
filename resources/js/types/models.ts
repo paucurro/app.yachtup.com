@@ -149,6 +149,14 @@ export type WorkOrder = {
     materials?: PlannedMaterial[];
     attachments?: Attachment[];
     reports?: WorkOrderReport[];
+    invoice_number: string | null;
+    invoiced_on: string | null;
+    invoiced_amount: number | null;
+    paid_on: string | null;
+    finished_at?: string | null;
+    worked_minutes?: number;
+    reports_count?: number;
+    unsigned_reports_count?: number;
 };
 
 export type WorkOrderReport = {

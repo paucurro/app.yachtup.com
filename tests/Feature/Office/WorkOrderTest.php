@@ -99,7 +99,7 @@ test('the office moves a job one step forward or back and it is recorded', funct
     $workOrder = WorkOrder::factory()->status(WorkOrderStatus::Finished)->create();
 
     $this->actingAs($this->office)
-        ->post(route('work-orders.status', $workOrder), ['status' => 'facturado'])
+        ->post(route('work-orders.status', $workOrder), ['status' => 'facturado', 'invoice_number' => 'F-1', 'invoiced_on' => now()->toDateString()])
         ->assertInertiaFlash('toast.message', 'Estado cambiado a Facturado.');
 
     $this->actingAs($this->office)

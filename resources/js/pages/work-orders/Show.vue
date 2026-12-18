@@ -8,11 +8,12 @@ import {
     Pencil,
     Trash2,
 } from '@lucide/vue';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import WorkOrderController from '@/actions/App/Http/Controllers/Office/WorkOrderController';
 import WorkOrderAttachmentController from '@/actions/App/Http/Controllers/Office/WorkOrderAttachmentController';
 import WorkOrderStatusController from '@/actions/App/Http/Controllers/Office/WorkOrderStatusController';
 import EmptyState from '@/components/app/EmptyState.vue';
+import BillingDialog from '@/components/billing/BillingDialog.vue';
 import ConfirmAction from '@/components/app/ConfirmAction.vue';
 import PageContainer from '@/components/app/PageContainer.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
@@ -20,7 +21,7 @@ import AttachmentList from '@/components/attachments/AttachmentList.vue';
 import AttachmentUploader from '@/components/attachments/AttachmentUploader.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
-import { formatDate, formatDay, formatNumber } from '@/lib/i18n';
+import { formatDate, formatDay, formatMoney, formatNumber } from '@/lib/i18n';
 import { show as showReport } from '@/routes/reports';
 import { show as showBoat } from '@/routes/boats';
 import { show as showClient } from '@/routes/clients';
@@ -35,6 +36,18 @@ const props = defineProps<{
 }>();
 
 const workOrder = computed(() => props.workOrder.data);
+
+/* Invoicing and collecting ask for their data first. */
+const billingOpen = ref(false);
+const billingMode = computed(() => {
+    const next = workOrder.value.next_status?.value;
+
+    return next === 'facturado'
+        ? 'invoice'
+        : next === 'cobrado'
+          ? 'collect'
+          : null;
+});
 
 setLayoutProps({
     breadcrumbs: [
@@ -263,8 +276,20 @@ setLayoutProps({
                 </div>
 
                 <div class="grid gap-2">
+                    <Button
+                        v-if="billingMode"
+                        class="w-full justify-between"
+                        @click="billingOpen = true"
+                    >
+                        {{
+                            $t('Advance to :status', {
+                                status: workOrder.next_status?.label ?? '',
+                            })
+                        }}
+                        <ArrowRight />
+                    </Button>
                     <ConfirmAction
-                        v-if="workOrder.next_status"
+                        v-if="workOrder.next_status && !billingMode"
                         :action="WorkOrderStatusController(workOrder.id)"
                         :data="{ status: workOrder.next_status.value }"
                         :title="
@@ -306,6 +331,57 @@ setLayoutProps({
                         </Button>
                     </ConfirmAction>
                 </div>
+
+                <dl
+                    v-if="workOrder.invoice_number"
+                    class="grid grid-cols-2 gap-3 rounded-lg border p-3 text-sm"
+                >
+                    <div>
+                        <dt class="text-muted-foreground">
+                            {{ $t('Invoice') }}
+                        </dt>
+                        <dd class="font-mono text-xs">
+                            {{ workOrder.invoice_number }}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-muted-foreground">
+                            {{ $t('Invoice date') }}
+                        </dt>
+                        <dd>
+                            {{
+                                workOrder.invoiced_on
+                                    ? formatDay(workOrder.invoiced_on)
+                                    : '—'
+                            }}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-muted-foreground">
+                            {{ $t('Amount') }}
+                        </dt>
+                        <dd class="tabular-nums">
+                            {{
+                                workOrder.invoiced_amount === null
+                                    ? '—'
+                                    : formatMoney(workOrder.invoiced_amount)
+                            }}
+                        </dd>
+                    </div>
+                    <div v-if="workOrder.paid_on">
+                        <dt class="text-muted-foreground">
+                            {{ $t('Payment date') }}
+                        </dt>
+                        <dd>{{ formatDay(workOrder.paid_on) }}</dd>
+                    </div>
+                </dl>
+
+                <BillingDialog
+                    v-if="billingMode"
+                    v-model:open="billingOpen"
+                    :work-order="workOrder"
+                    :mode="billingMode"
+                />
 
                 <div v-if="workOrder.status_changes?.length" class="grid gap-3">
                     <h3 class="text-sm font-medium text-muted-foreground">

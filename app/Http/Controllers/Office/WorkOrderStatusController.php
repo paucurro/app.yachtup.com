@@ -12,7 +12,7 @@ class WorkOrderStatusController extends Controller
 {
     public function __invoke(ChangeWorkOrderStatusRequest $request, WorkOrder $workOrder, ChangeWorkOrderStatus $changeStatus): RedirectResponse
     {
-        $changeStatus->handle($workOrder, $request->newStatus(), $request->user());
+        $changeStatus->handle($workOrder, $request->newStatus(), $request->user(), attributes: $request->billingAttributes());
 
         $this->toast(__('Status changed to :status.', ['status' => $workOrder->status->label()]));
 
