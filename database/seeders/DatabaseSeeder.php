@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
             PortSeeder::class,
             VehicleSeeder::class,
             AbsenceTypeSeeder::class,
+            HolidaySeeder::class,
             WorkOrderTypeSeeder::class,
         ]);
 

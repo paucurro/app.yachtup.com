@@ -1,10 +1,17 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { CalendarOff, ChevronRight, ClipboardList, Truck } from '@lucide/vue';
+import {
+    CalendarHeart,
+    CalendarOff,
+    ChevronRight,
+    ClipboardList,
+    Truck,
+} from '@lucide/vue';
 import PageContainer from '@/components/app/PageContainer.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
 import { index as configurationIndex } from '@/routes/configuration';
 import { index as absenceTypesIndex } from '@/routes/absence-types';
+import { index as holidaysIndex } from '@/routes/holidays';
 import { index as vehiclesIndex } from '@/routes/vehicles';
 import { index as workOrderTypesIndex } from '@/routes/work-order-types';
 
@@ -33,6 +40,12 @@ const sections = [
         description: 'Holidays, sick leave… and whether they block planning.',
         href: absenceTypesIndex(),
         icon: CalendarOff,
+    },
+    {
+        title: 'Holidays',
+        description: 'National, Balearic and local public holidays.',
+        href: holidaysIndex(),
+        icon: CalendarHeart,
     },
 ];
 </script>

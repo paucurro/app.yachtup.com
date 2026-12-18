@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Catalog\AbsenceTypeController;
+use App\Http\Controllers\Catalog\HolidayController;
 use App\Http\Controllers\Catalog\PortController;
 use App\Http\Controllers\Catalog\VehicleController;
 use App\Http\Controllers\Catalog\WorkOrderTypeController;
@@ -71,6 +72,11 @@ Route::middleware('auth')->group(function () {
                 ->only(['index', 'store', 'update', 'destroy'])
                 ->parameters(['tipos-ausencia' => 'absenceType'])
                 ->names('absence-types');
+
+            Route::resource('festivos', HolidayController::class)
+                ->only(['index', 'store', 'update', 'destroy'])
+                ->parameters(['festivos' => 'holiday'])
+                ->names('holidays');
 
             Route::resource('tipos-trabajo', WorkOrderTypeController::class)
                 ->except(['show'])

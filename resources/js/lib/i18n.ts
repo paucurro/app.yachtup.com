@@ -61,3 +61,24 @@ export function formatDate(iso: string, withTime = false): string {
         timeZone: 'Europe/Madrid',
     }).format(new Date(iso));
 }
+
+/**
+ * A calendar day ("2027-03-01") in the interface language, e.g. "lun, 1 mar 2027".
+ * Read at midday UTC so the day never shifts with the timezone.
+ */
+export function formatDay(
+    date: string,
+    options: Intl.DateTimeFormatOptions = {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+    },
+): string {
+    const locale = usePage().props.locale ?? 'es';
+
+    return new Intl.DateTimeFormat(locale, {
+        ...options,
+        timeZone: 'UTC',
+    }).format(new Date(`${date.slice(0, 10)}T12:00:00Z`));
+}

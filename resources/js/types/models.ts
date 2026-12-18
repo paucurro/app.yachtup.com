@@ -144,3 +144,14 @@ export type WorkOrder = {
     creator?: string | null;
     status_changes?: WorkOrderStatusChange[];
 };
+
+export type HolidayScope = 'nacional' | 'autonomico' | 'local';
+
+export type Holiday = {
+    id: number;
+    date: string;
+    name: string;
+    scope: HolidayScope;
+    scope_label: string;
+    locality: string | null;
+};
