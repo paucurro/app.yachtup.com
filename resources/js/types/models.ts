@@ -200,7 +200,12 @@ export type WorkOrderAssignment = {
     forced_reason: string | null;
     forced_by?: string | null;
     user?: { id: number; name: string; color: string | null };
-    work_order?: { id: number; code: string; title: string };
+    work_order?: {
+        id: number;
+        code: string;
+        title: string;
+        boat?: string | null;
+    };
 };
 
 export type PlanningConflict = {

@@ -1,8 +1,11 @@
 <?php
 
+use App\Enums\WorkOrderStatus;
 use App\Models\Absence;
 use App\Models\AbsenceType;
 use App\Models\User;
+use App\Models\WorkOrder;
+use App\Models\WorkOrderAssignment;
 use Illuminate\Support\Carbon;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -124,4 +127,28 @@ test('an absence type in use can not be deleted', function () {
         ->assertInertiaFlash('toast.message', 'Este tipo de ausencia está en uso y no se puede eliminar.');
 
     expect($this->type->fresh())->not->toBeNull();
+});
+
+test('an absence over planned jobs leads to them so they can be moved', function () {
+    $planned = WorkOrderAssignment::factory()->for($this->technician)->on('2027-08-03')->create();
+    WorkOrderAssignment::factory()->for($this->technician)->on('2027-08-20')->create();
+    $finished = WorkOrder::factory()->status(WorkOrderStatus::Finished)->create();
+    WorkOrderAssignment::factory()->for($finished)->for($this->technician)->on('2027-08-04')->create();
+
+    $this->actingAs($this->office)
+        ->post(route('absences.store'), absencePayload($this->technician, $this->type))
+        ->assertRedirect(route('absences.show', Absence::query()->sole()))
+        ->assertInertiaFlash('toast.message', 'El técnico tiene un trabajo planificado esos días. Reasígnalo o aplázalo.');
+
+    $this->actingAs($this->office)
+        ->get(route('absences.show', Absence::query()->sole()))
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('absences/Show')
+            ->has('affected.data', 1)
+            ->where('affected.data.0.id', $planned->id)
+            ->where('affected.data.0.work_order.code', $planned->workOrder->code));
+
+    $this->actingAs($this->office)
+        ->get(route('absences.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('absences.data.0.affected_count', 1));
 });

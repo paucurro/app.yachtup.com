@@ -46,6 +46,16 @@ enum WorkOrderStatus: string
         };
     }
 
+    /**
+     * Statuses in which technicians can still be planned.
+     *
+     * @return list<self>
+     */
+    public static function plannable(): array
+    {
+        return [self::Pending, self::Planned, self::InProgress];
+    }
+
     public function position(): int
     {
         return (int) array_search($this, self::cases(), true);

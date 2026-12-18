@@ -56,7 +56,7 @@ Route::middleware('auth')->group(function () {
             ->parameters(['barcos' => 'boat'])
             ->names('boats');
         Route::resource('ausencias', AbsenceController::class)
-            ->only(['index', 'store', 'update', 'destroy'])
+            ->only(['index', 'store', 'show', 'update', 'destroy'])
             ->parameters(['ausencias' => 'absence'])
             ->names('absences');
         Route::inertia('facturacion', 'ComingSoon', ['section' => 'Billing', 'phase' => 4])->name('billing.index');

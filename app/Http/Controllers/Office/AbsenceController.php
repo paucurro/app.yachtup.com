@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers\Office;
 
+use App\Enums\WorkOrderStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Absences\SaveAbsenceRequest;
 use App\Http\Resources\AbsenceResource;
+use App\Http\Resources\WorkOrderAssignmentResource;
 use App\Models\Absence;
 use App\Models\AbsenceType;
 use App\Models\User;
+use App\Models\WorkOrderAssignment;
 use App\Services\GridSort;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -37,6 +40,13 @@ class AbsenceController extends Controller
 
         $absences = Absence::query()
             ->with(['user:id,name,color', 'type'])
+            ->addSelect(['affected_count' => WorkOrderAssignment::query()
+                ->selectRaw('count(*)')
+                ->whereColumn('work_order_assignments.user_id', 'absences.user_id')
+                ->whereColumn('work_order_assignments.date', '>=', 'absences.starts_on')
+                ->whereColumn('work_order_assignments.date', '<=', 'absences.ends_on')
+                ->whereHas('workOrder', fn (Builder $query) => $query->whereIn('status', WorkOrderStatus::plannable())),
+            ])
             ->when($period === 'upcoming', fn ($query) => $query->where('ends_on', '>=', $today))
             ->when($period === 'past', fn ($query) => $query->where('ends_on', '<', $today))
             ->when($userId, fn ($query, int $userId) => $query->where('user_id', $userId))
@@ -70,18 +80,51 @@ class AbsenceController extends Controller
         $absence->created_by = $request->user()->id;
         $absence->save();
 
-        $this->toast(__('Absence recorded.'));
+        return $this->afterSaving($absence, __('Absence recorded.'));
+    }
 
-        return back();
+    /**
+     * The absence with the jobs planned on its days, to reassign or postpone them.
+     */
+    public function show(Request $request, Absence $absence): Response
+    {
+        Gate::authorize('view', $absence);
+
+        return Inertia::render('absences/Show', [
+            'absence' => AbsenceResource::make($absence->load(['user:id,name,color', 'type'])),
+            'affected' => WorkOrderAssignmentResource::collection($absence->affectedAssignments()
+                ->with(['workOrder:id,code,title,boat_id', 'workOrder.boat:id,name', 'user:id,name,color'])
+                ->orderBy('date')
+                ->orderBy('starts_at')
+                ->get()),
+            'technicians' => $this->technicianOptions(),
+            'can' => ['force' => $request->user()->role->isAdmin()],
+        ]);
     }
 
     public function update(SaveAbsenceRequest $request, Absence $absence): RedirectResponse
     {
         $absence->update($request->validated());
 
-        $this->toast(__('Changes saved.'));
+        return $this->afterSaving($absence, __('Changes saved.'));
+    }
 
-        return back();
+    /**
+     * When the absence falls on planned jobs, go to its page to sort them out.
+     */
+    private function afterSaving(Absence $absence, string $message): RedirectResponse
+    {
+        $affected = $absence->affectedAssignments()->count();
+
+        if ($affected === 0) {
+            $this->toast($message);
+
+            return back();
+        }
+
+        $this->toast(trans_choice('{1} The technician is planned on one job those days. Reassign or postpone it.|[2,*] The technician is planned on :count jobs those days. Reassign or postpone them.', $affected, ['count' => $affected]), 'warning');
+
+        return to_route('absences.show', $absence);
     }
 
     public function destroy(Absence $absence): RedirectResponse

@@ -36,7 +36,7 @@ class AbsenceResource extends JsonResource
                 'color' => $this->type->color,
                 'blocks_assignment' => $this->type->blocks_assignment,
             ]),
-            'affected_count' => $this->whenHas('affected_count'),
+            'affected_count' => $this->whenHas('affected_count', fn (mixed $count) => (int) $count),
         ];
     }
 }

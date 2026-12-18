@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\WorkOrderStatus;
 use Carbon\CarbonImmutable;
 use Database\Factories\AbsenceFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -80,6 +81,19 @@ class Absence extends Model
     public function blocksAssignment(): bool
     {
         return $this->type->blocks_assignment && ! $this->half_day;
+    }
+
+    /**
+     * Days the technician is planned on jobs that are not finished yet, during this absence.
+     *
+     * @return Builder<WorkOrderAssignment>
+     */
+    public function affectedAssignments(): Builder
+    {
+        return WorkOrderAssignment::query()
+            ->where('user_id', $this->user_id)
+            ->whereBetween('date', [$this->starts_on->toDateString(), $this->ends_on->toDateString()])
+            ->whereHas('workOrder', fn (Builder $query) => $query->whereIn('status', WorkOrderStatus::plannable()));
     }
 
     public function covers(CarbonImmutable $day): bool

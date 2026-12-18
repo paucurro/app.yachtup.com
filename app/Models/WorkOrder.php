@@ -111,6 +111,6 @@ class WorkOrder extends Model
      */
     public function canBePlanned(): bool
     {
-        return in_array($this->status, [WorkOrderStatus::Pending, WorkOrderStatus::Planned, WorkOrderStatus::InProgress], true);
+        return in_array($this->status, WorkOrderStatus::plannable(), true);
     }
 }

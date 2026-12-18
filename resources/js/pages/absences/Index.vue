@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import { CalendarOff, Pencil, Plus, Trash2 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import AbsenceController from '@/actions/App/Http/Controllers/Office/AbsenceController';
@@ -12,7 +12,7 @@ import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import { useFilters } from '@/composables/useFilters';
 import { formatDayRange, trans } from '@/lib/i18n';
-import { index } from '@/routes/absences';
+import { index, show } from '@/routes/absences';
 import type {
     Absence,
     AbsenceTypeOption,
@@ -43,6 +43,7 @@ const columns: GridColumn[] = [
     { key: 'type', label: 'Type', sortable: true },
     { key: 'starts_on', label: 'Dates', sortable: true },
     { key: 'days', label: 'Days', align: 'right' },
+    { key: 'affected', label: 'Planned jobs' },
     { key: 'notes', label: 'Notes', class: 'min-w-48' },
     { key: 'actions', label: 'Actions', align: 'right', class: 'w-28' },
 ];
@@ -162,6 +163,22 @@ function openForm(absence: Absence | null) {
             <template #cell-days="{ row }">
                 <span class="whitespace-nowrap">{{ daysLabel(row) }}</span>
             </template>
+            <template #cell-affected="{ row }">
+                <Link
+                    v-if="row.affected_count"
+                    :href="show(row.id)"
+                    class="relative z-10 inline-flex"
+                >
+                    <StatusBadge
+                        :label="
+                            $t(':count planned jobs', {
+                                count: row.affected_count,
+                            })
+                        "
+                        tone="warning"
+                    />
+                </Link>
+            </template>
             <template #cell-notes="{ row }">
                 <span class="line-clamp-2 text-muted-foreground">{{
                     row.notes
@@ -232,6 +249,20 @@ function openForm(absence: Absence | null) {
                             >· {{ daysLabel(row) }}</span
                         >
                     </div>
+                    <Link
+                        v-if="row.affected_count"
+                        :href="show(row.id)"
+                        class="inline-flex min-h-11 items-center"
+                    >
+                        <StatusBadge
+                            :label="
+                                $t(':count planned jobs', {
+                                    count: row.affected_count,
+                                })
+                            "
+                            tone="warning"
+                        />
+                    </Link>
                 </div>
             </template>
         </DataGrid>

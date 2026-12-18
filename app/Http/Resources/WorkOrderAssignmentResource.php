@@ -34,6 +34,7 @@ class WorkOrderAssignmentResource extends JsonResource
                 'id' => $this->workOrder->id,
                 'code' => $this->workOrder->code,
                 'title' => $this->workOrder->title,
+                'boat' => $this->workOrder->relationLoaded('boat') ? $this->workOrder->boat->name : null,
             ]),
         ];
     }
