@@ -1,9 +1,13 @@
 <?php
 
+use App\Enums\WorkOrderStatus;
 use App\Models\AbsenceType;
+use App\Models\Boat;
+use App\Models\Client;
 use App\Models\Port;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Models\WorkOrder;
 use App\Models\WorkOrderType;
 use Database\Seeders\DatabaseSeeder;
 
@@ -27,7 +31,20 @@ test('seeding twice does not duplicate data', function () {
     $this->seed(DatabaseSeeder::class);
 
     expect(User::query()->count())->toBe(8)
-        ->and(Port::query()->count())->toBe(20);
+        ->and(Port::query()->count())->toBe(20)
+        ->and(Client::query()->count())->toBe(6)
+        ->and(Boat::query()->count())->toBe(8)
+        ->and(WorkOrder::query()->count())->toBe(8);
+});
+
+test('the demo jobs are consecutive and keep their status history', function () {
+    $this->seed(DatabaseSeeder::class);
+
+    $paid = WorkOrder::query()->where('status', WorkOrderStatus::Paid)->sole();
+
+    expect(WorkOrder::query()->orderBy('sequence')->pluck('sequence')->all())->toBe(range(1, 8))
+        ->and($paid->statusChanges()->count())->toBe(6)
+        ->and(WorkOrder::query()->where('status', WorkOrderStatus::Pending)->count())->toBe(6);
 });
 
 test('demo users can log in with the documented password', function () {

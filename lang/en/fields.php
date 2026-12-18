@@ -39,6 +39,7 @@ return [
     'registration' => 'registration',
     'required' => 'required',
     'role' => 'role',
+    'status' => 'status',
     'tax_id' => 'tax ID',
     'title' => 'title',
     'type' => 'type',

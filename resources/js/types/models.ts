@@ -102,3 +102,45 @@ export type WorkOrderType = {
     fields_schema: FieldDefinition[];
     active: boolean;
 };
+
+export type WorkOrderStatusValue =
+    | 'pendiente'
+    | 'planificado'
+    | 'en_curso'
+    | 'terminado'
+    | 'facturado'
+    | 'cobrado';
+
+export type WorkOrderStatusData = {
+    value: WorkOrderStatusValue;
+    label: string;
+    tone: 'neutral' | 'info' | 'success' | 'warning' | 'danger';
+};
+
+export type WorkOrderStatusChange = {
+    id: number;
+    from: WorkOrderStatusData | null;
+    to: WorkOrderStatusData;
+    user: string | null;
+    automatic: boolean;
+    created_at: string;
+};
+
+export type WorkOrder = {
+    id: number;
+    code: string;
+    title: string;
+    description: string | null;
+    client_id: number;
+    boat_id: number;
+    work_order_type_id: number;
+    status: WorkOrderStatusData;
+    previous_status: WorkOrderStatusData | null;
+    next_status: WorkOrderStatusData | null;
+    created_at: string;
+    client?: { id: number; name: string };
+    boat?: { id: number; name: string; port: string | null };
+    type?: { id: number; name: string; color: string };
+    creator?: string | null;
+    status_changes?: WorkOrderStatusChange[];
+};

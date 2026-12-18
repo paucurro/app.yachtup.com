@@ -39,6 +39,7 @@ return [
     'registration' => 'Registrierung',
     'required' => 'Pflichtfeld',
     'role' => 'Rolle',
+    'status' => 'Status',
     'tax_id' => 'Steuernummer',
     'title' => 'Titel',
     'type' => 'Typ',

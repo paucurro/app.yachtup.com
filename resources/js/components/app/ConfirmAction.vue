@@ -20,12 +20,18 @@ import { buttonVariants } from '@/components/ui/button';
 const props = withDefaults(
     defineProps<{
         action: { url: string; method: 'delete' | 'post' | 'put' | 'patch' };
+        data?: Record<string, string | number | boolean | null>;
         title: string;
         description?: string;
         confirmLabel?: string;
         destructive?: boolean;
     }>(),
-    { description: undefined, confirmLabel: undefined, destructive: true },
+    {
+        data: undefined,
+        description: undefined,
+        confirmLabel: undefined,
+        destructive: true,
+    },
 );
 
 const processing = ref(false);
@@ -33,6 +39,7 @@ const processing = ref(false);
 function confirm() {
     router.visit(props.action.url, {
         method: props.action.method,
+        data: props.data,
         preserveScroll: true,
         onStart: () => (processing.value = true),
         onFinish: () => (processing.value = false),

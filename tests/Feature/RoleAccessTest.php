@@ -8,7 +8,7 @@ use App\Models\User;
 dataset('sections', [
     'calendar' => ['calendar.index', ['admin', 'oficina', 'tecnico']],
     'my jobs' => ['my-jobs.index', ['tecnico']],
-    'jobs' => ['jobs.index', ['admin', 'oficina']],
+    'jobs' => ['work-orders.index', ['admin', 'oficina']],
     'clients' => ['clients.index', ['admin', 'oficina']],
     'boats' => ['boats.index', ['admin', 'oficina']],
     'absences' => ['absences.index', ['admin', 'oficina']],
@@ -32,5 +32,5 @@ test('each role can only open its own sections', function (string $route, array 
 test('guests are sent to the login page from any section', function (string $route) {
     $this->get(route($route))->assertRedirect(route('login'));
 })->with([
-    'calendar.index', 'my-jobs.index', 'jobs.index', 'clients.index', 'users.index',
+    'calendar.index', 'my-jobs.index', 'work-orders.index', 'clients.index', 'users.index',
 ]);

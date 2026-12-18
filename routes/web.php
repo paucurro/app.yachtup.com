@@ -7,8 +7,11 @@ use App\Http\Controllers\Catalog\VehicleController;
 use App\Http\Controllers\Catalog\WorkOrderTypeController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Office\BoatController;
+use App\Http\Controllers\Office\BoatLookupController;
 use App\Http\Controllers\Office\ClientController;
 use App\Http\Controllers\Office\ClientLookupController;
+use App\Http\Controllers\Office\WorkOrderController;
+use App\Http\Controllers\Office\WorkOrderStatusController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/inicio')->name('home');
@@ -32,11 +35,15 @@ Route::middleware('auth')->group(function () {
             ->parameters(['puertos' => 'port'])
             ->names('ports');
 
-        Route::inertia('trabajos', 'ComingSoon', ['section' => 'Jobs', 'phase' => 1])->name('jobs.index');
+        Route::resource('trabajos', WorkOrderController::class)
+            ->parameters(['trabajos' => 'workOrder'])
+            ->names('work-orders');
+        Route::post('trabajos/{workOrder}/estado', WorkOrderStatusController::class)->name('work-orders.status');
         Route::get('clientes/buscar', ClientLookupController::class)->name('clients.lookup');
         Route::resource('clientes', ClientController::class)
             ->parameters(['clientes' => 'client'])
             ->names('clients');
+        Route::get('barcos/buscar', BoatLookupController::class)->name('boats.lookup');
         Route::resource('barcos', BoatController::class)
             ->parameters(['barcos' => 'boat'])
             ->names('boats');

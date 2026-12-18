@@ -39,6 +39,7 @@ return [
     'registration' => 'matrícula',
     'required' => 'obligatorio',
     'role' => 'rol',
+    'status' => 'estado',
     'tax_id' => 'NIF',
     'title' => 'título',
     'type' => 'tipo',

@@ -22,7 +22,7 @@ class NavigationBuilder
         'Work' => [
             ['dashboard', 'Home', 'dashboard', 'house', null, true],
             ['my-jobs', 'My jobs', 'my-jobs.index', 'wrench', 'access-technician-area', true],
-            ['jobs', 'Jobs', 'jobs.index', 'clipboard-list', 'access-office', true],
+            ['jobs', 'Jobs', 'work-orders.index', 'clipboard-list', 'access-office', true],
             ['calendar', 'Calendar', 'calendar.index', 'calendar-days', null, true],
         ],
         'Management' => [

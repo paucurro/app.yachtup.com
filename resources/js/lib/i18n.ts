@@ -48,3 +48,16 @@ export function useI18n() {
         changeLocale,
     };
 }
+
+/**
+ * Date (and optionally time) in the interface language, in the Madrid timezone.
+ */
+export function formatDate(iso: string, withTime = false): string {
+    const locale = usePage().props.locale ?? 'es';
+
+    return new Intl.DateTimeFormat(locale, {
+        dateStyle: 'medium',
+        timeStyle: withTime ? 'short' : undefined,
+        timeZone: 'Europe/Madrid',
+    }).format(new Date(iso));
+}

@@ -21,9 +21,9 @@ class DatabaseSeeder extends Seeder
             WorkOrderTypeSeeder::class,
         ]);
 
-        // Demo users share a known password: never in production.
+        // Demo users share a known password and the demo clients are invented: never in production.
         if (! app()->isProduction()) {
-            $this->call(UserSeeder::class);
+            $this->call([UserSeeder::class, DemoDataSeeder::class]);
         }
     }
 }

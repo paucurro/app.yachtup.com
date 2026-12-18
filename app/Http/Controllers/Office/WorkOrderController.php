@@ -1,0 +1,150 @@
+<?php
+
+namespace App\Http\Controllers\Office;
+
+use App\Actions\WorkOrders\CreateWorkOrder;
+use App\Enums\WorkOrderStatus;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\WorkOrders\SaveWorkOrderRequest;
+use App\Http\Resources\WorkOrderResource;
+use App\Models\Boat;
+use App\Models\Client;
+use App\Models\WorkOrder;
+use App\Models\WorkOrderType;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class WorkOrderController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        Gate::authorize('viewAny', WorkOrder::class);
+
+        $search = trim((string) $request->query('search', ''));
+        $status = WorkOrderStatus::tryFrom((string) $request->query('status', ''));
+        $typeId = $request->integer('type') ?: null;
+
+        $workOrders = WorkOrder::query()
+            ->with(['client:id,name', 'boat:id,name,port_id', 'boat.port:id,name', 'type:id,name,color'])
+            ->when($search !== '', fn ($query) => $query->where(fn ($query) => $query
+                ->whereAny(['code', 'title'], 'like', "%{$search}%")
+                ->orWhereHas('client', fn ($query) => $query->where('name', 'like', "%{$search}%"))
+                ->orWhereHas('boat', fn ($query) => $query->where('name', 'like', "%{$search}%"))))
+            ->when($status, fn ($query, WorkOrderStatus $status) => $query->where('status', $status))
+            ->when($typeId, fn ($query, int $typeId) => $query->where('work_order_type_id', $typeId))
+            ->latest('id')
+            ->paginate(25)
+            ->withQueryString();
+
+        return Inertia::render('work-orders/Index', [
+            'workOrders' => WorkOrderResource::collection($workOrders),
+            'filters' => [
+                'search' => $search,
+                'status' => $status->value ?? '',
+                'type' => $typeId ? (string) $typeId : '',
+            ],
+            'statuses' => WorkOrderStatus::options(),
+            'types' => $this->typeOptions(),
+        ]);
+    }
+
+    public function create(Request $request): Response
+    {
+        Gate::authorize('create', WorkOrder::class);
+
+        $boat = Boat::query()->with('client:id,name')->find($request->integer('boat'));
+        $client = $boat->client ?? Client::query()->find($request->integer('client'));
+
+        return Inertia::render('work-orders/Create', [
+            'client' => $client ? ['value' => $client->id, 'label' => $client->name] : null,
+            'boat' => $boat ? ['value' => $boat->id, 'label' => $boat->name] : null,
+            'types' => $this->typeOptions(activeOnly: true),
+        ]);
+    }
+
+    public function store(SaveWorkOrderRequest $request, CreateWorkOrder $createWorkOrder): RedirectResponse
+    {
+        /** @var array{client_id: int, boat_id: int, work_order_type_id: int, title: string, description?: string|null} $data */
+        $data = $request->validated();
+
+        $workOrder = $createWorkOrder->handle($data, $request->user());
+
+        $this->toast(__('Job :code created.', ['code' => $workOrder->code]));
+
+        return to_route('work-orders.show', $workOrder);
+    }
+
+    public function show(WorkOrder $workOrder): Response
+    {
+        Gate::authorize('view', $workOrder);
+
+        return Inertia::render('work-orders/Show', [
+            'workOrder' => WorkOrderResource::make($workOrder->load([
+                'client', 'boat.port', 'type', 'creator', 'statusChanges.user',
+            ])),
+            'can' => [
+                'delete' => Gate::allows('delete', $workOrder),
+            ],
+        ]);
+    }
+
+    public function edit(WorkOrder $workOrder): Response
+    {
+        Gate::authorize('update', $workOrder);
+
+        $workOrder->load(['client', 'boat', 'type']);
+
+        return Inertia::render('work-orders/Edit', [
+            'workOrder' => WorkOrderResource::make($workOrder),
+            'client' => ['value' => $workOrder->client->id, 'label' => $workOrder->client->name],
+            'boat' => ['value' => $workOrder->boat->id, 'label' => $workOrder->boat->name],
+            'types' => $this->typeOptions(activeOnly: true, include: $workOrder->work_order_type_id),
+        ]);
+    }
+
+    public function update(SaveWorkOrderRequest $request, WorkOrder $workOrder): RedirectResponse
+    {
+        $workOrder->update($request->validated());
+
+        $this->toast(__('Changes saved.'));
+
+        return to_route('work-orders.show', $workOrder);
+    }
+
+    public function destroy(WorkOrder $workOrder): RedirectResponse
+    {
+        $response = Gate::inspect('delete', $workOrder);
+
+        if ($response->denied()) {
+            abort_if($response->message() === null, 403);
+            $this->toast((string) $response->message(), 'error');
+
+            return back();
+        }
+
+        $workOrder->delete();
+
+        $this->toast(__('Job deleted.'));
+
+        return to_route('work-orders.index');
+    }
+
+    /**
+     * @return list<array{value: int, label: string}>
+     */
+    private function typeOptions(bool $activeOnly = false, ?int $include = null): array
+    {
+        $options = WorkOrderType::query()
+            ->when($activeOnly, fn ($query) => $query->where(fn ($query) => $query
+                ->where('active', true)
+                ->when($include, fn ($query, int $id) => $query->orWhere('id', $id))))
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->map(fn (WorkOrderType $type) => ['value' => $type->id, 'label' => $type->name]);
+
+        return array_values($options->all());
+    }
+}

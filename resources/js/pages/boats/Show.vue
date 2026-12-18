@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, setLayoutProps } from '@inertiajs/vue3';
-import { Pencil, Trash2 } from '@lucide/vue';
+import { ClipboardPlus, Pencil, Trash2 } from '@lucide/vue';
 import { computed } from 'vue';
 import BoatController from '@/actions/App/Http/Controllers/Office/BoatController';
 import ConfirmAction from '@/components/app/ConfirmAction.vue';
@@ -9,6 +9,7 @@ import PageHeader from '@/components/app/PageHeader.vue';
 import { Button } from '@/components/ui/button';
 import { edit, index, show } from '@/routes/boats';
 import { show as showClient } from '@/routes/clients';
+import { create as createWorkOrder } from '@/routes/work-orders';
 import type { Boat } from '@/types';
 
 const props = defineProps<{
@@ -36,6 +37,12 @@ const subtitle = computed(() =>
     <PageContainer>
         <PageHeader :title="boat.name" :description="subtitle || undefined">
             <template #actions>
+                <Button as-child>
+                    <Link :href="createWorkOrder({ query: { boat: boat.id } })">
+                        <ClipboardPlus />
+                        {{ $t('New job') }}
+                    </Link>
+                </Button>
                 <Button variant="outline" as-child>
                     <Link :href="edit(boat.id)">
                         <Pencil />
