@@ -31,6 +31,7 @@ return [
     'label' => 'nombre del campo',
     'locale' => 'idioma',
     'locality' => 'localidad',
+    'mapping' => 'columnas',
     'materials' => 'materiales',
     'mode' => 'modo',
     'model' => 'modelo',

@@ -14,6 +14,7 @@ use App\Http\Controllers\Office\AbsenceController;
 use App\Http\Controllers\Office\BoatController;
 use App\Http\Controllers\Office\BoatLookupController;
 use App\Http\Controllers\Office\ClientController;
+use App\Http\Controllers\Office\ClientImportController;
 use App\Http\Controllers\Office\ClientLookupController;
 use App\Http\Controllers\Office\PlanningCheckController;
 use App\Http\Controllers\Office\WorkOrderAssignmentController;
@@ -58,6 +59,10 @@ Route::middleware('auth')->group(function () {
         Route::delete('asignaciones/{assignment}', [WorkOrderAssignmentController::class, 'destroy'])->name('assignments.destroy');
         Route::get('planificacion/comprobar', PlanningCheckController::class)->name('planning.check');
         Route::get('clientes/buscar', ClientLookupController::class)->name('clients.lookup');
+        Route::get('clientes/importar', [ClientImportController::class, 'create'])->name('clients.import.create');
+        Route::post('clientes/importar', [ClientImportController::class, 'store'])->name('clients.import.store');
+        Route::get('clientes/importar/{import}', [ClientImportController::class, 'show'])->name('clients.import.show');
+        Route::post('clientes/importar/{import}', [ClientImportController::class, 'run'])->name('clients.import.run');
         Route::resource('clientes', ClientController::class)
             ->parameters(['clientes' => 'client'])
             ->names('clients');

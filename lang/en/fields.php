@@ -31,6 +31,7 @@ return [
     'label' => 'field name',
     'locale' => 'language',
     'locality' => 'locality',
+    'mapping' => 'columns',
     'materials' => 'materials',
     'mode' => 'mode',
     'model' => 'model',

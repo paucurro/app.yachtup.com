@@ -31,6 +31,7 @@ return [
     'label' => 'Feldname',
     'locale' => 'Sprache',
     'locality' => 'Ort',
+    'mapping' => 'Spalten',
     'materials' => 'Material',
     'mode' => 'Modus',
     'model' => 'Modell',

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { ChevronRight, Contact, Plus } from '@lucide/vue';
+import { ChevronRight, Contact, FileSpreadsheet, Plus } from '@lucide/vue';
 import DataGrid from '@/components/app/DataGrid.vue';
 import PageContainer from '@/components/app/PageContainer.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
@@ -8,6 +8,7 @@ import SearchInput from '@/components/app/SearchInput.vue';
 import { Button } from '@/components/ui/button';
 import { useFilters } from '@/composables/useFilters';
 import { create, index, show } from '@/routes/clients';
+import { create as createImport } from '@/routes/clients/import';
 import type { Client, GridColumn, Paginated } from '@/types';
 
 const props = defineProps<{
@@ -46,6 +47,12 @@ const columns: GridColumn[] = [
     <PageContainer width="full" fill>
         <PageHeader :title="$t('Clients')">
             <template #actions>
+                <Button variant="outline" as-child>
+                    <Link :href="createImport()">
+                        <FileSpreadsheet />
+                        {{ $t('Import from Factusol') }}
+                    </Link>
+                </Button>
                 <Button as-child>
                     <Link :href="create()">
                         <Plus />
