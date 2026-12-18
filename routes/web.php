@@ -25,6 +25,7 @@ use App\Http\Controllers\Office\WorkOrderController;
 use App\Http\Controllers\Office\WorkOrderLookupController;
 use App\Http\Controllers\Office\WorkOrderStatusController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ReportTimeEntryController;
 use App\Http\Controllers\Technician\MyJobController;
 use App\Http\Controllers\Technician\OpenReportController;
 use Illuminate\Support\Facades\Route;
@@ -45,6 +46,11 @@ Route::middleware('auth')->group(function () {
 
     Route::get('calendario', CalendarController::class)->name('calendar.index');
     Route::get('partes/{report}', [ReportController::class, 'show'])->name('reports.show');
+    Route::post('partes/{report}/tramos/iniciar', [ReportTimeEntryController::class, 'start'])->name('reports.time-entries.start');
+    Route::post('partes/{report}/tramos/parar', [ReportTimeEntryController::class, 'stop'])->name('reports.time-entries.stop');
+    Route::post('partes/{report}/tramos', [ReportTimeEntryController::class, 'store'])->name('reports.time-entries.store');
+    Route::put('tramos/{timeEntry}', [ReportTimeEntryController::class, 'update'])->name('time-entries.update');
+    Route::delete('tramos/{timeEntry}', [ReportTimeEntryController::class, 'destroy'])->name('time-entries.destroy');
     Route::get('adjuntos/{attachment}', [AttachmentController::class, 'show'])->name('attachments.show');
     Route::delete('adjuntos/{attachment}', [AttachmentController::class, 'destroy'])->name('attachments.destroy');
 

@@ -153,6 +153,25 @@ class Report extends Model
     }
 
     /**
+     * A slot of this report that overlaps the given span (a running slot counts until now).
+     */
+    public function overlappingEntry(CarbonImmutable $from, CarbonImmutable $to, ?int $ignoreId = null): ?ReportTimeEntry
+    {
+        return $this->timeEntries()
+            ->when($ignoreId, fn ($query, int $id) => $query->whereKeyNot($id))
+            ->where('started_at', '<', $to)
+            ->where(function ($query) use ($from) {
+                $query->where('ended_at', '>', $from);
+
+                // The running slot lasts until now.
+                if (now()->gt($from)) {
+                    $query->orWhereNull('ended_at');
+                }
+            })
+            ->first();
+    }
+
+    /**
      * Record who did what and when.
      *
      * @param  array<string, mixed>  $details

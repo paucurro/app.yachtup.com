@@ -20,7 +20,7 @@ class ReportController extends Controller
     {
         Gate::authorize('view', $report);
 
-        $report->load([...ReportResource::relations(), 'logs.user:id,name', 'workOrder.materials']);
+        $report->load([...ReportResource::relations(), 'workOrder.materials']);
 
         return Inertia::render('reports/Show', [
             'report' => ReportResource::make($report),

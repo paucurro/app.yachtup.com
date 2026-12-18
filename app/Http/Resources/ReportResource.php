@@ -100,6 +100,14 @@ class ReportResource extends JsonResource
     }
 
     /**
+     * The report reloaded with everything the page shows.
+     */
+    public static function forPage(Report $report): self
+    {
+        return self::make($report->fresh(self::relations()) ?? $report);
+    }
+
+    /**
      * The relations the resource reads.
      *
      * @return list<string>
@@ -108,7 +116,7 @@ class ReportResource extends JsonResource
     {
         return [
             'user:id,name', 'workOrder.client', 'workOrder.type', 'workOrder.boat.port',
-            'timeEntries.vehicle:id,name', 'materials', 'attachments.uploader:id,name',
+            'timeEntries.vehicle:id,name', 'materials', 'attachments.uploader:id,name', 'logs.user:id,name',
         ];
     }
 }
