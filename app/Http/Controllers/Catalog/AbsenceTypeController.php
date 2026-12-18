@@ -53,7 +53,14 @@ class AbsenceTypeController extends Controller
 
     public function destroy(AbsenceType $absenceType): RedirectResponse
     {
-        Gate::authorize('delete', $absenceType);
+        $response = Gate::inspect('delete', $absenceType);
+
+        if ($response->denied()) {
+            abort_if($response->message() === null, 403);
+            $this->toast((string) $response->message(), 'error');
+
+            return back();
+        }
 
         $absenceType->delete();
 

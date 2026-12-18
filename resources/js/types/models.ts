@@ -155,3 +155,36 @@ export type Holiday = {
     scope_label: string;
     locality: string | null;
 };
+
+export type Absence = {
+    id: number;
+    user_id: number;
+    absence_type_id: number;
+    starts_on: string;
+    ends_on: string;
+    half_day: boolean;
+    days: number;
+    notes: string | null;
+    user?: { id: number; name: string; color: string | null };
+    type?: {
+        id: number;
+        name: string;
+        color: string;
+        blocks_assignment: boolean;
+    };
+    affected_count?: number;
+};
+
+/** A technician in a picker, with their calendar colour. */
+export type TechnicianOption = {
+    value: number;
+    label: string;
+    color: string | null;
+};
+
+export type AbsenceTypeOption = {
+    value: number;
+    label: string;
+    color: string;
+    blocks_assignment: boolean;
+};

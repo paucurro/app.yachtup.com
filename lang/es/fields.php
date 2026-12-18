@@ -2,6 +2,7 @@
 
 // Field names used in validation messages ("El campo :attribute es obligatorio").
 return [
+    'absence_type_id' => 'tipo de ausencia',
     'active' => 'activo',
     'address' => 'dirección',
     'berth' => 'amarre',
@@ -13,12 +14,14 @@ return [
     'date' => 'fecha',
     'description' => 'descripción',
     'email' => 'correo electrónico',
+    'ends_on' => 'hasta',
     'engine_oil_liters' => 'aceite de motor',
     'engine_oil_type' => 'tipo de aceite',
     'factusol_code' => 'código Factusol',
     'fields' => 'campos',
     'file' => 'archivo',
     'files' => 'archivos',
+    'half_day' => 'medio día',
     'key' => 'clave',
     'label' => 'nombre del campo',
     'locale' => 'idioma',
@@ -41,9 +44,11 @@ return [
     'required' => 'obligatorio',
     'role' => 'rol',
     'scope' => 'ámbito',
+    'starts_on' => 'desde',
     'status' => 'estado',
     'tax_id' => 'NIF',
     'title' => 'título',
     'type' => 'tipo',
+    'user_id' => 'técnico',
     'work_order_type_id' => 'tipo de trabajo',
 ];

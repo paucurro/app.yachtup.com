@@ -2,6 +2,7 @@
 
 // Field names used in validation messages ("The :attribute field is required").
 return [
+    'absence_type_id' => 'absence type',
     'active' => 'active',
     'address' => 'address',
     'berth' => 'berth',
@@ -13,12 +14,14 @@ return [
     'date' => 'date',
     'description' => 'description',
     'email' => 'email',
+    'ends_on' => 'to',
     'engine_oil_liters' => 'engine oil',
     'engine_oil_type' => 'oil type',
     'factusol_code' => 'Factusol code',
     'fields' => 'fields',
     'file' => 'file',
     'files' => 'files',
+    'half_day' => 'half day',
     'key' => 'key',
     'label' => 'field name',
     'locale' => 'language',
@@ -41,9 +44,11 @@ return [
     'required' => 'required',
     'role' => 'role',
     'scope' => 'scope',
+    'starts_on' => 'from',
     'status' => 'status',
     'tax_id' => 'tax ID',
     'title' => 'title',
     'type' => 'type',
+    'user_id' => 'technician',
     'work_order_type_id' => 'job type',
 ];

@@ -2,6 +2,7 @@
 
 // Feldnamen in Validierungsmeldungen („:attribute muss ausgefüllt werden“).
 return [
+    'absence_type_id' => 'Abwesenheitsart',
     'active' => 'Aktiv',
     'address' => 'Adresse',
     'berth' => 'Liegeplatz',
@@ -13,12 +14,14 @@ return [
     'date' => 'Datum',
     'description' => 'Beschreibung',
     'email' => 'E-Mail-Adresse',
+    'ends_on' => 'bis',
     'engine_oil_liters' => 'Motoröl',
     'engine_oil_type' => 'Ölsorte',
     'factusol_code' => 'Factusol-Code',
     'fields' => 'Felder',
     'file' => 'Datei',
     'files' => 'Dateien',
+    'half_day' => 'halber Tag',
     'key' => 'Schlüssel',
     'label' => 'Feldname',
     'locale' => 'Sprache',
@@ -41,9 +44,11 @@ return [
     'required' => 'Pflichtfeld',
     'role' => 'Rolle',
     'scope' => 'Geltungsbereich',
+    'starts_on' => 'von',
     'status' => 'Status',
     'tax_id' => 'Steuernummer',
     'title' => 'Titel',
     'type' => 'Typ',
+    'user_id' => 'Techniker',
     'work_order_type_id' => 'Auftragsart',
 ];

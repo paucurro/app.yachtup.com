@@ -82,3 +82,31 @@ export function formatDay(
         timeZone: 'UTC',
     }).format(new Date(`${date.slice(0, 10)}T12:00:00Z`));
 }
+
+/**
+ * A span of calendar days, e.g. "3–7 may 2027"; a single day when both ends match.
+ */
+export function formatDayRange(from: string, to: string): string {
+    if (from === to) {
+        return formatDay(from);
+    }
+
+    const locale = usePage().props.locale ?? 'es';
+
+    return new Intl.DateTimeFormat(locale, {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'UTC',
+    }).formatRange(
+        new Date(`${from.slice(0, 10)}T12:00:00Z`),
+        new Date(`${to.slice(0, 10)}T12:00:00Z`),
+    );
+}
+
+/** Today in Madrid as "YYYY-MM-DD". */
+export function todayInMadrid(): string {
+    return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Europe/Madrid',
+    }).format(new Date());
+}

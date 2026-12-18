@@ -7,6 +7,7 @@ use App\Http\Controllers\Catalog\PortController;
 use App\Http\Controllers\Catalog\VehicleController;
 use App\Http\Controllers\Catalog\WorkOrderTypeController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\Office\AbsenceController;
 use App\Http\Controllers\Office\BoatController;
 use App\Http\Controllers\Office\BoatLookupController;
 use App\Http\Controllers\Office\ClientController;
@@ -48,7 +49,10 @@ Route::middleware('auth')->group(function () {
         Route::resource('barcos', BoatController::class)
             ->parameters(['barcos' => 'boat'])
             ->names('boats');
-        Route::inertia('ausencias', 'ComingSoon', ['section' => 'Absences', 'phase' => 2])->name('absences.index');
+        Route::resource('ausencias', AbsenceController::class)
+            ->only(['index', 'store', 'update', 'destroy'])
+            ->parameters(['ausencias' => 'absence'])
+            ->names('absences');
         Route::inertia('facturacion', 'ComingSoon', ['section' => 'Billing', 'phase' => 4])->name('billing.index');
     });
 
