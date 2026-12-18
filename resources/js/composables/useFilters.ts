@@ -4,13 +4,19 @@ import { reactive } from 'vue';
 
 type FilterValue = string | number | boolean | null | undefined;
 
+type FilterOptions = {
+    /** Infinite-scroll props to start again from the first page when a filter changes. */
+    reset?: string[];
+    debounce?: number;
+};
+
 /**
- * Keeps list filters in the URL: typing in a search box reloads the list
- * (debounced), keeps scroll and input focus, and survives a page refresh.
+ * Keeps list filters (and the sort order) in the URL: typing in a search box reloads
+ * the list (debounced), keeps scroll and input focus, and survives a page refresh.
  */
 export function useFilters<T extends Record<string, FilterValue>>(
     initial: T,
-    debounce = 300,
+    { reset = [], debounce = 300 }: FilterOptions = {},
 ) {
     const filters = reactive({ ...initial }) as T;
 
@@ -28,6 +34,7 @@ export function useFilters<T extends Record<string, FilterValue>>(
                 preserveState: true,
                 preserveScroll: true,
                 replace: true,
+                reset,
             });
         },
         { debounce, deep: true },

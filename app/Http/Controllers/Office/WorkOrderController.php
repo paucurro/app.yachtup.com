@@ -11,6 +11,9 @@ use App\Models\Boat;
 use App\Models\Client;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderType;
+use App\Services\GridSort;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -26,6 +29,18 @@ class WorkOrderController extends Controller
         $search = trim((string) $request->query('search', ''));
         $status = WorkOrderStatus::tryFrom((string) $request->query('status', ''));
         $typeId = $request->integer('type') ?: null;
+        $sort = GridSort::fromRequest($request, [
+            'code' => fn (Builder $query, string $direction) => $query->orderBy('year', $direction)->orderBy('sequence', $direction),
+            'title' => 'title',
+            'client' => fn (Builder $query, string $direction) => $query->orderBy(
+                Client::query()->select('name')->whereColumn('clients.id', 'work_orders.client_id'), $direction),
+            'boat' => fn (Builder $query, string $direction) => $query->orderBy(
+                Boat::query()->select('name')->whereColumn('boats.id', 'work_orders.boat_id'), $direction),
+            'type' => fn (Builder $query, string $direction) => $query->orderBy(
+                WorkOrderType::query()->select('name')->whereColumn('work_order_types.id', 'work_orders.work_order_type_id'), $direction),
+            'status' => fn (Builder $query, string $direction) => $this->orderByWorkflow($query, $direction),
+            'created_at' => 'created_at',
+        ], default: '-code');
 
         $workOrders = WorkOrder::query()
             ->with(['client:id,name', 'boat:id,name,port_id', 'boat.port:id,name', 'type:id,name,color'])
@@ -35,13 +50,14 @@ class WorkOrderController extends Controller
                 ->orWhereHas('boat', fn ($query) => $query->where('name', 'like', "%{$search}%"))))
             ->when($status, fn ($query, WorkOrderStatus $status) => $query->where('status', $status))
             ->when($typeId, fn ($query, int $typeId) => $query->where('work_order_type_id', $typeId))
-            ->latest('id')
-            ->paginate(25)
+            ->tap(fn (Builder $query) => $sort->apply($query))
+            ->paginate(GridSort::PAGE_SIZE)
             ->withQueryString();
 
         return Inertia::render('work-orders/Index', [
-            'workOrders' => WorkOrderResource::collection($workOrders),
+            'workOrders' => Inertia::scroll(WorkOrderResource::collection($workOrders)),
             'filters' => [
+                'sort' => $sort->value(),
                 'search' => $search,
                 'status' => $status->value ?? '',
                 'type' => $typeId ? (string) $typeId : '',
@@ -130,6 +146,21 @@ class WorkOrderController extends Controller
         $this->toast(__('Job deleted.'));
 
         return to_route('work-orders.index');
+    }
+
+    /**
+     * Sort by the position of the status in the job's life (pending first), not alphabetically.
+     *
+     * @param  Builder<covariant Model>  $query
+     * @param  'asc'|'desc'  $direction
+     */
+    private function orderByWorkflow(Builder $query, string $direction): void
+    {
+        $cases = WorkOrderStatus::cases();
+        $sql = 'case status '.str_repeat('when ? then ? ', count($cases)).'end '.$direction;
+        $bindings = array_merge(...array_map(fn (WorkOrderStatus $status) => [$status->value, $status->position()], $cases));
+
+        $query->orderByRaw($sql, $bindings);
     }
 
     /**

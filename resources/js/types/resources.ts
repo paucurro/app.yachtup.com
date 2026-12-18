@@ -29,3 +29,14 @@ export type PickerOption = {
     label: string;
     detail?: string | null;
 };
+
+/** A column of a DataGrid. `label` is a translation key. */
+export type GridColumn = {
+    key: string;
+    label: string;
+    sortable?: boolean;
+    /** Start with the highest value (dates, counts) on the first click. */
+    descendingFirst?: boolean;
+    align?: 'left' | 'right';
+    class?: string;
+};

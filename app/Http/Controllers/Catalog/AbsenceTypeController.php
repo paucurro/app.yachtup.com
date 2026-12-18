@@ -6,19 +6,30 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\AbsenceTypes\SaveAbsenceTypeRequest;
 use App\Http\Resources\AbsenceTypeResource;
 use App\Models\AbsenceType;
+use App\Services\GridSort;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class AbsenceTypeController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
         Gate::authorize('viewAny', AbsenceType::class);
 
+        $sort = GridSort::fromRequest($request, ['name' => 'name', 'blocks_assignment' => 'blocks_assignment'], default: 'name');
+
+        $absenceTypes = AbsenceType::query()
+            ->tap(fn (Builder $query) => $sort->apply($query))
+            ->paginate(GridSort::PAGE_SIZE)
+            ->withQueryString();
+
         return Inertia::render('configuration/AbsenceTypes', [
-            'absenceTypes' => AbsenceTypeResource::collection(AbsenceType::query()->orderBy('name')->get()),
+            'absenceTypes' => Inertia::scroll(AbsenceTypeResource::collection($absenceTypes)),
+            'filters' => ['sort' => $sort->value()],
         ]);
     }
 

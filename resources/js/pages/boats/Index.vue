@@ -2,29 +2,20 @@
 import { Head, Link } from '@inertiajs/vue3';
 import { ChevronRight, Plus, Sailboat } from '@lucide/vue';
 import { computed } from 'vue';
-import EmptyState from '@/components/app/EmptyState.vue';
+import DataGrid from '@/components/app/DataGrid.vue';
 import NativeSelect from '@/components/app/NativeSelect.vue';
 import PageContainer from '@/components/app/PageContainer.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
-import ResourcePagination from '@/components/app/ResourcePagination.vue';
 import SearchInput from '@/components/app/SearchInput.vue';
 import { Button } from '@/components/ui/button';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
 import { useFilters } from '@/composables/useFilters';
 import { trans } from '@/lib/i18n';
 import { create, index, show } from '@/routes/boats';
-import type { Boat, Option, Paginated } from '@/types';
+import type { Boat, GridColumn, Option, Paginated } from '@/types';
 
 const props = defineProps<{
     boats: Paginated<Boat>;
-    filters: { search: string; port: string };
+    filters: { sort: string; search: string; port: string };
     ports: Option<number>[];
 }>();
 
@@ -34,7 +25,15 @@ defineOptions({
     },
 });
 
-const filters = useFilters({ ...props.filters });
+const filters = useFilters({ ...props.filters }, { reset: ['boats'] });
+
+const columns: GridColumn[] = [
+    { key: 'name', label: 'Boat', sortable: true, class: 'min-w-48' },
+    { key: 'registration', label: 'Registration' },
+    { key: 'model', label: 'Model', sortable: true },
+    { key: 'client', label: 'Client', sortable: true },
+    { key: 'mooring', label: 'Mooring', sortable: true },
+];
 
 const portOptions = computed<Option<string>[]>(() => [
     { value: '', label: trans('All ports') },
@@ -51,7 +50,7 @@ const mooring = (boat: Boat) =>
 <template>
     <Head :title="$t('Boats')" />
 
-    <PageContainer>
+    <PageContainer width="full" fill>
         <PageHeader :title="$t('Boats')">
             <template #actions>
                 <Button as-child>
@@ -76,78 +75,58 @@ const mooring = (boat: Boat) =>
             />
         </div>
 
-        <EmptyState
-            v-if="boats.data.length === 0"
-            :icon="Sailboat"
-            :title="
+        <DataGrid
+            v-model:sort="filters.sort"
+            data="boats"
+            :paginator="boats"
+            :columns="columns"
+            :empty-icon="Sailboat"
+            :empty-title="
                 filters.search || filters.port
                     ? $t('No results found.')
                     : $t('No boats yet.')
             "
-        />
+        >
+            <template #cell-name="{ row }">
+                <Link
+                    :href="show(row.id)"
+                    class="font-medium after:absolute after:inset-0 hover:underline"
+                >
+                    {{ row.name }}
+                </Link>
+            </template>
+            <template #cell-registration="{ row }">
+                <span class="whitespace-nowrap text-muted-foreground">{{
+                    row.registration
+                }}</span>
+            </template>
+            <template #cell-client="{ row }">{{ row.client?.name }}</template>
+            <template #cell-mooring="{ row }">{{ mooring(row) }}</template>
 
-        <template v-else>
-            <div class="hidden rounded-xl border md:block">
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>{{ $t('Boat') }}</TableHead>
-                            <TableHead>{{ $t('Model') }}</TableHead>
-                            <TableHead>{{ $t('Client') }}</TableHead>
-                            <TableHead>{{ $t('Mooring') }}</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        <TableRow
-                            v-for="boat in boats.data"
-                            :key="boat.id"
-                            class="relative"
-                        >
-                            <TableCell class="font-medium">
-                                <Link
-                                    :href="show(boat.id)"
-                                    class="after:absolute after:inset-0 hover:underline"
-                                >
-                                    {{ boat.name }}
-                                </Link>
-                                <span
-                                    v-if="boat.registration"
-                                    class="block text-xs font-normal text-muted-foreground"
-                                    >{{ boat.registration }}</span
-                                >
-                            </TableCell>
-                            <TableCell>{{ boat.model }}</TableCell>
-                            <TableCell>{{ boat.client?.name }}</TableCell>
-                            <TableCell>{{ mooring(boat) }}</TableCell>
-                        </TableRow>
-                    </TableBody>
-                </Table>
-            </div>
-
-            <ul class="grid gap-3 md:hidden">
-                <li v-for="boat in boats.data" :key="boat.id">
-                    <Link
-                        :href="show(boat.id)"
-                        class="flex items-center gap-3 rounded-xl border bg-card p-4"
-                    >
-                        <div class="min-w-0 flex-1">
-                            <p class="truncate font-medium">{{ boat.name }}</p>
-                            <p class="truncate text-sm text-muted-foreground">
-                                {{ boat.client?.name }}
-                            </p>
-                            <p class="truncate text-sm text-muted-foreground">
-                                {{ mooring(boat) }}
-                            </p>
-                        </div>
-                        <ChevronRight
-                            class="size-5 text-muted-foreground"
-                            aria-hidden="true"
-                        />
-                    </Link>
-                </li>
-            </ul>
-
-            <ResourcePagination :paginator="boats" />
-        </template>
+            <template #card="{ row }">
+                <Link
+                    :href="show(row.id)"
+                    class="flex items-center gap-3 rounded-xl border bg-card p-4"
+                >
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate font-medium">{{ row.name }}</p>
+                        <p class="truncate text-sm text-muted-foreground">
+                            {{
+                                [row.model, row.client?.name]
+                                    .filter(Boolean)
+                                    .join(' · ')
+                            }}
+                        </p>
+                        <p class="truncate text-sm text-muted-foreground">
+                            {{ mooring(row) }}
+                        </p>
+                    </div>
+                    <ChevronRight
+                        class="size-5 shrink-0 text-muted-foreground"
+                        aria-hidden="true"
+                    />
+                </Link>
+            </template>
+        </DataGrid>
     </PageContainer>
 </template>

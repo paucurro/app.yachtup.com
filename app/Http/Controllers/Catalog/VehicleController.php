@@ -7,19 +7,30 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Vehicles\SaveVehicleRequest;
 use App\Http\Resources\VehicleResource;
 use App\Models\Vehicle;
+use App\Services\GridSort;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class VehicleController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
         Gate::authorize('viewAny', Vehicle::class);
 
+        $sort = GridSort::fromRequest($request, ['name' => 'name', 'plate' => 'plate', 'type' => 'type'], default: 'name');
+
+        $vehicles = Vehicle::query()
+            ->tap(fn (Builder $query) => $sort->apply($query))
+            ->paginate(GridSort::PAGE_SIZE)
+            ->withQueryString();
+
         return Inertia::render('configuration/Vehicles', [
-            'vehicles' => VehicleResource::collection(Vehicle::query()->orderBy('name')->get()),
+            'vehicles' => Inertia::scroll(VehicleResource::collection($vehicles)),
+            'filters' => ['sort' => $sort->value()],
             'types' => VehicleType::options(),
         ]);
     }

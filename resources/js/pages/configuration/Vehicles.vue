@@ -4,17 +4,19 @@ import { Pencil, Plus, Trash2, Truck } from '@lucide/vue';
 import { ref } from 'vue';
 import VehicleController from '@/actions/App/Http/Controllers/Catalog/VehicleController';
 import ConfirmAction from '@/components/app/ConfirmAction.vue';
-import EmptyState from '@/components/app/EmptyState.vue';
+import DataGrid from '@/components/app/DataGrid.vue';
 import PageContainer from '@/components/app/PageContainer.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
 import { Button } from '@/components/ui/button';
 import { index as configurationIndex } from '@/routes/configuration';
 import { index } from '@/routes/vehicles';
-import type { Option, Vehicle } from '@/types';
+import { useFilters } from '@/composables/useFilters';
+import type { GridColumn, Option, Paginated, Vehicle } from '@/types';
 import VehicleFormDialog from './VehicleFormDialog.vue';
 
-defineProps<{
-    vehicles: { data: Vehicle[] };
+const props = defineProps<{
+    vehicles: Paginated<Vehicle>;
+    filters: { sort: string };
     types: Option<string>[];
 }>();
 
@@ -26,6 +28,15 @@ defineOptions({
         ],
     },
 });
+
+const filters = useFilters({ ...props.filters }, { reset: ['vehicles'] });
+
+const columns: GridColumn[] = [
+    { key: 'name', label: 'Name', sortable: true, class: 'min-w-56' },
+    { key: 'plate', label: 'Plate', sortable: true },
+    { key: 'type', label: 'Type', sortable: true },
+    { key: 'actions', label: 'Actions', align: 'right', class: 'w-28' },
+];
 
 const dialogOpen = ref(false);
 const editing = ref<Vehicle | null>(null);
@@ -41,7 +52,7 @@ function openForm(vehicle: Vehicle | null) {
 <template>
     <Head :title="$t('Vehicles')" />
 
-    <PageContainer width="narrow">
+    <PageContainer width="full" fill>
         <PageHeader
             :title="$t('Vehicles')"
             :description="
@@ -56,48 +67,69 @@ function openForm(vehicle: Vehicle | null) {
             </template>
         </PageHeader>
 
-        <EmptyState
-            v-if="vehicles.data.length === 0"
-            :icon="Truck"
-            :title="$t('No vehicles yet.')"
-        />
-
-        <ul v-else class="divide-y rounded-xl border bg-card">
-            <li
-                v-for="vehicle in vehicles.data"
-                :key="vehicle.id"
-                class="flex items-center gap-3 p-4"
-            >
-                <div class="min-w-0 flex-1">
-                    <p class="truncate font-medium">{{ vehicle.name }}</p>
-                    <p class="text-sm text-muted-foreground">
-                        <span class="font-mono">{{ vehicle.plate }}</span>
-                        · {{ vehicle.type_label }}
-                    </p>
-                </div>
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    :aria-label="$t('Edit')"
-                    @click="openForm(vehicle)"
-                >
-                    <Pencil />
-                </Button>
-                <ConfirmAction
-                    :action="VehicleController.destroy(vehicle.id)"
-                    :title="$t('Delete :name?', { name: vehicle.name })"
-                    :description="$t('This action cannot be undone.')"
-                >
+        <DataGrid
+            v-model:sort="filters.sort"
+            data="vehicles"
+            :paginator="vehicles"
+            :columns="columns"
+            :empty-icon="Truck"
+            :empty-title="$t('No vehicles yet.')"
+        >
+            <template #cell-name="{ row }">
+                <span class="font-medium">{{ row.name }}</span>
+            </template>
+            <template #cell-plate="{ row }">
+                <span class="font-mono">{{ row.plate }}</span>
+            </template>
+            <template #cell-type="{ row }">{{ row.type_label }}</template>
+            <template #cell-actions="{ row }">
+                <div class="flex justify-end">
                     <Button
                         variant="ghost"
                         size="icon"
-                        :aria-label="$t('Delete')"
+                        :aria-label="$t('Edit')"
+                        @click="openForm(row)"
                     >
-                        <Trash2 class="text-destructive" />
+                        <Pencil />
                     </Button>
-                </ConfirmAction>
-            </li>
-        </ul>
+                    <ConfirmAction
+                        :action="VehicleController.destroy(row.id)"
+                        :title="$t('Delete :name?', { name: row.name })"
+                        :description="$t('This action cannot be undone.')"
+                    >
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            :aria-label="$t('Delete')"
+                        >
+                            <Trash2 class="text-destructive" />
+                        </Button>
+                    </ConfirmAction>
+                </div>
+            </template>
+
+            <template #card="{ row }">
+                <div
+                    class="flex items-center gap-3 rounded-xl border bg-card p-4"
+                >
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate font-medium">{{ row.name }}</p>
+                        <p class="text-sm text-muted-foreground">
+                            <span class="font-mono">{{ row.plate }}</span>
+                            · {{ row.type_label }}
+                        </p>
+                    </div>
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        :aria-label="$t('Edit')"
+                        @click="openForm(row)"
+                    >
+                        <Pencil />
+                    </Button>
+                </div>
+            </template>
+        </DataGrid>
     </PageContainer>
 
     <VehicleFormDialog

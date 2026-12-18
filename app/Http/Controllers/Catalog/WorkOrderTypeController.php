@@ -9,21 +9,30 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\WorkOrderTypes\SaveWorkOrderTypeRequest;
 use App\Http\Resources\WorkOrderTypeResource;
 use App\Models\WorkOrderType;
+use App\Services\GridSort;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class WorkOrderTypeController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
         Gate::authorize('viewAny', WorkOrderType::class);
 
+        $sort = GridSort::fromRequest($request, ['name' => 'name', 'mode' => 'mode', 'active' => 'active'], default: 'name');
+
+        $workOrderTypes = WorkOrderType::query()
+            ->tap(fn (Builder $query) => $sort->apply($query))
+            ->paginate(GridSort::PAGE_SIZE)
+            ->withQueryString();
+
         return Inertia::render('configuration/work-order-types/Index', [
-            'workOrderTypes' => WorkOrderTypeResource::collection(
-                WorkOrderType::query()->orderByDesc('active')->orderBy('name')->get(),
-            ),
+            'workOrderTypes' => Inertia::scroll(WorkOrderTypeResource::collection($workOrderTypes)),
+            'filters' => ['sort' => $sort->value()],
         ]);
     }
 

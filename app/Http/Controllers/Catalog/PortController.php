@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Ports\SavePortRequest;
 use App\Http\Resources\PortResource;
 use App\Models\Port;
+use App\Services\GridSort;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -19,17 +21,23 @@ class PortController extends Controller
         Gate::authorize('viewAny', Port::class);
 
         $search = trim((string) $request->query('search', ''));
+        $sort = GridSort::fromRequest($request, [
+            'name' => 'name',
+            'locality' => 'locality',
+            'notes' => 'notes',
+            'boats_count' => 'boats_count',
+        ], default: 'name');
 
         $ports = Port::query()
             ->withCount('boats')
             ->when($search !== '', fn ($query) => $query->whereAny(['name', 'locality', 'notes'], 'like', "%{$search}%"))
-            ->orderBy('name')
-            ->paginate(20)
+            ->tap(fn (Builder $query) => $sort->apply($query))
+            ->paginate(GridSort::PAGE_SIZE)
             ->withQueryString();
 
         return Inertia::render('ports/Index', [
-            'ports' => PortResource::collection($ports),
-            'filters' => ['search' => $search],
+            'ports' => Inertia::scroll(PortResource::collection($ports)),
+            'filters' => ['sort' => $sort->value(), 'search' => $search],
         ]);
     }
 

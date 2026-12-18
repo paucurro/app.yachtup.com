@@ -10,6 +10,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Users\SaveUserRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
+use App\Services\GridSort;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -30,19 +32,25 @@ class UserController extends Controller
         ]);
 
         $search = trim((string) ($filters['search'] ?? ''));
+        $sort = GridSort::fromRequest($request, [
+            'name' => 'name',
+            'email' => 'email',
+            'role' => 'role',
+            'active' => 'active',
+        ], default: 'name');
 
         $users = User::query()
             ->when($search !== '', fn ($query) => $query->whereAny(['name', 'email'], 'like', "%{$search}%"))
             ->when($filters['role'] ?? null, fn ($query, string $role) => $query->where('role', $role))
             ->when($filters['status'] ?? null, fn ($query, string $status) => $query->where('active', $status === 'active'))
-            ->orderByDesc('active')
-            ->orderBy('name')
-            ->paginate(25)
+            ->tap(fn (Builder $query) => $sort->apply($query))
+            ->paginate(GridSort::PAGE_SIZE)
             ->withQueryString();
 
         return Inertia::render('users/Index', [
-            'users' => UserResource::collection($users),
+            'users' => Inertia::scroll(UserResource::collection($users)),
             'filters' => [
+                'sort' => $sort->value(),
                 'search' => $search,
                 'role' => $filters['role'] ?? '',
                 'status' => $filters['status'] ?? '',

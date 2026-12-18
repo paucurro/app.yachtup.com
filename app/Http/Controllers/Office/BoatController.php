@@ -8,6 +8,8 @@ use App\Http\Resources\BoatResource;
 use App\Models\Boat;
 use App\Models\Client;
 use App\Models\Port;
+use App\Services\GridSort;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -22,6 +24,16 @@ class BoatController extends Controller
 
         $search = trim((string) $request->query('search', ''));
         $portId = $request->integer('port') ?: null;
+        $sort = GridSort::fromRequest($request, [
+            'name' => 'name',
+            'model' => 'model',
+            'client' => fn (Builder $query, string $direction) => $query->orderBy(
+                Client::query()->select('name')->whereColumn('clients.id', 'boats.client_id'), $direction),
+            'mooring' => fn (Builder $query, string $direction) => $query
+                ->orderBy(Port::query()->select('name')->whereColumn('ports.id', 'boats.port_id'), $direction)
+                ->orderBy('pontoon', $direction)
+                ->orderBy('berth', $direction),
+        ], default: 'name');
 
         $boats = Boat::query()
             ->with(['client:id,name', 'port:id,name'])
@@ -29,13 +41,13 @@ class BoatController extends Controller
                 ->whereAny(['name', 'model', 'registration'], 'like', "%{$search}%")
                 ->orWhereHas('client', fn ($query) => $query->where('name', 'like', "%{$search}%"))))
             ->when($portId, fn ($query, int $portId) => $query->where('port_id', $portId))
-            ->orderBy('name')
-            ->paginate(25)
+            ->tap(fn (Builder $query) => $sort->apply($query))
+            ->paginate(GridSort::PAGE_SIZE)
             ->withQueryString();
 
         return Inertia::render('boats/Index', [
-            'boats' => BoatResource::collection($boats),
-            'filters' => ['search' => $search, 'port' => $portId ? (string) $portId : ''],
+            'boats' => Inertia::scroll(BoatResource::collection($boats)),
+            'filters' => ['sort' => $sort->value(), 'search' => $search, 'port' => $portId ? (string) $portId : ''],
             'ports' => $this->portOptions(),
         ]);
     }

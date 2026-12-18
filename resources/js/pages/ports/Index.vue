@@ -4,28 +4,19 @@ import { Anchor, Pencil, Plus, Trash2 } from '@lucide/vue';
 import { ref } from 'vue';
 import PortController from '@/actions/App/Http/Controllers/Catalog/PortController';
 import ConfirmAction from '@/components/app/ConfirmAction.vue';
-import EmptyState from '@/components/app/EmptyState.vue';
+import DataGrid from '@/components/app/DataGrid.vue';
 import PageContainer from '@/components/app/PageContainer.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
-import ResourcePagination from '@/components/app/ResourcePagination.vue';
 import SearchInput from '@/components/app/SearchInput.vue';
 import { Button } from '@/components/ui/button';
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
 import { useFilters } from '@/composables/useFilters';
 import { index } from '@/routes/ports';
-import type { Paginated, Port } from '@/types';
+import type { GridColumn, Paginated, Port } from '@/types';
 import PortFormDialog from './PortFormDialog.vue';
 
 const props = defineProps<{
     ports: Paginated<Port>;
-    filters: { search: string };
+    filters: { sort: string; search: string };
 }>();
 
 defineOptions({
@@ -34,7 +25,21 @@ defineOptions({
     },
 });
 
-const filters = useFilters({ search: props.filters.search });
+const filters = useFilters({ ...props.filters }, { reset: ['ports'] });
+
+const columns: GridColumn[] = [
+    { key: 'name', label: 'Name', sortable: true, class: 'min-w-56' },
+    { key: 'locality', label: 'Locality', sortable: true },
+    { key: 'notes', label: 'Notes', sortable: true },
+    {
+        key: 'boats_count',
+        label: 'Boats',
+        sortable: true,
+        descendingFirst: true,
+        align: 'right',
+    },
+    { key: 'actions', label: 'Actions', align: 'right', class: 'w-28' },
+];
 
 const dialogOpen = ref(false);
 const editing = ref<Port | null>(null);
@@ -50,7 +55,7 @@ function openForm(port: Port | null) {
 <template>
     <Head :title="$t('Ports')" />
 
-    <PageContainer>
+    <PageContainer width="full" fill>
         <PageHeader
             :title="$t('Ports')"
             :description="$t('Ports and marinas where the boats are moored.')"
@@ -65,98 +70,73 @@ function openForm(port: Port | null) {
 
         <SearchInput v-model="filters.search" />
 
-        <EmptyState
-            v-if="ports.data.length === 0"
-            :icon="Anchor"
-            :title="
+        <DataGrid
+            v-model:sort="filters.sort"
+            data="ports"
+            :paginator="ports"
+            :columns="columns"
+            :empty-icon="Anchor"
+            :empty-title="
                 filters.search ? $t('No results found.') : $t('No ports yet.')
             "
-        />
+        >
+            <template #cell-name="{ row }">
+                <span class="font-medium">{{ row.name }}</span>
+            </template>
+            <template #cell-notes="{ row }">
+                <span class="text-muted-foreground">{{ row.notes }}</span>
+            </template>
+            <template #cell-actions="{ row }">
+                <div class="flex justify-end">
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        :aria-label="$t('Edit')"
+                        @click="openForm(row)"
+                    >
+                        <Pencil />
+                    </Button>
+                    <ConfirmAction
+                        :action="PortController.destroy(row.id)"
+                        :title="$t('Delete :name?', { name: row.name })"
+                        :description="$t('This action cannot be undone.')"
+                    >
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            :aria-label="$t('Delete')"
+                        >
+                            <Trash2 class="text-destructive" />
+                        </Button>
+                    </ConfirmAction>
+                </div>
+            </template>
 
-        <template v-else>
-            <!-- Desktop -->
-            <div class="hidden rounded-xl border md:block">
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>{{ $t('Name') }}</TableHead>
-                            <TableHead>{{ $t('Locality') }}</TableHead>
-                            <TableHead>{{ $t('Notes') }}</TableHead>
-                            <TableHead class="w-28 text-right">
-                                <span class="sr-only">{{ $t('Actions') }}</span>
-                            </TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        <TableRow v-for="port in ports.data" :key="port.id">
-                            <TableCell class="font-medium">
-                                {{ port.name }}
-                            </TableCell>
-                            <TableCell>{{ port.locality }}</TableCell>
-                            <TableCell class="text-muted-foreground">
-                                {{ port.notes }}
-                            </TableCell>
-                            <TableCell class="text-right">
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    :aria-label="$t('Edit')"
-                                    @click="openForm(port)"
-                                >
-                                    <Pencil />
-                                </Button>
-                                <ConfirmAction
-                                    :action="PortController.destroy(port.id)"
-                                    :title="
-                                        $t('Delete :name?', { name: port.name })
-                                    "
-                                    :description="
-                                        $t('This action cannot be undone.')
-                                    "
-                                >
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        :aria-label="$t('Delete')"
-                                    >
-                                        <Trash2 class="text-destructive" />
-                                    </Button>
-                                </ConfirmAction>
-                            </TableCell>
-                        </TableRow>
-                    </TableBody>
-                </Table>
-            </div>
-
-            <!-- Mobile -->
-            <ul class="grid gap-3 md:hidden">
-                <li
-                    v-for="port in ports.data"
-                    :key="port.id"
+            <template #card="{ row }">
+                <div
                     class="flex items-center gap-3 rounded-xl border bg-card p-4"
                 >
                     <div class="min-w-0 flex-1">
-                        <p class="truncate font-medium">{{ port.name }}</p>
+                        <p class="truncate font-medium">{{ row.name }}</p>
                         <p class="text-sm text-muted-foreground">
-                            {{ port.locality }}
-                            <template v-if="port.notes">
-                                · {{ port.notes }}</template
-                            >
+                            {{
+                                [row.locality, row.notes]
+                                    .filter(Boolean)
+                                    .join(' · ')
+                            }}
                         </p>
                     </div>
                     <Button
                         variant="ghost"
                         size="icon"
                         :aria-label="$t('Edit')"
-                        @click="openForm(port)"
+                        @click="openForm(row)"
                     >
                         <Pencil />
                     </Button>
-                </li>
-            </ul>
-
-            <ResourcePagination :paginator="ports" />
-        </template>
+                </div>
+            </template>
+        </DataGrid>
     </PageContainer>
 
     <PortFormDialog

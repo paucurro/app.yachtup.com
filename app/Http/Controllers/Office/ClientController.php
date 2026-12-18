@@ -7,6 +7,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Clients\SaveClientRequest;
 use App\Http\Resources\ClientResource;
 use App\Models\Client;
+use App\Services\GridSort;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -20,6 +22,13 @@ class ClientController extends Controller
         Gate::authorize('viewAny', Client::class);
 
         $search = trim((string) $request->query('search', ''));
+        $sort = GridSort::fromRequest($request, [
+            'factusol_code' => 'factusol_code',
+            'name' => 'name',
+            'tax_id' => 'tax_id',
+            'city' => 'city',
+            'contacts_count' => 'contacts_count',
+        ], default: 'name');
 
         $clients = Client::query()
             ->withCount('contacts')
@@ -28,13 +37,13 @@ class ClientController extends Controller
                 'like',
                 "%{$search}%",
             ))
-            ->orderBy('name')
-            ->paginate(25)
+            ->tap(fn (Builder $query) => $sort->apply($query))
+            ->paginate(GridSort::PAGE_SIZE)
             ->withQueryString();
 
         return Inertia::render('clients/Index', [
-            'clients' => ClientResource::collection($clients),
-            'filters' => ['search' => $search],
+            'clients' => Inertia::scroll(ClientResource::collection($clients)),
+            'filters' => ['sort' => $sort->value(), 'search' => $search],
         ]);
     }
 
