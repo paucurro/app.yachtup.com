@@ -44,6 +44,10 @@ class SaveWorkOrderRequest extends FormRequest
             ],
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:10000'],
+            'materials' => ['array', 'max:10'],
+            'materials.*.id' => ['nullable', 'integer'],
+            'materials.*.quantity' => ['required', 'numeric', 'min:0.01', 'max:99999'],
+            'materials.*.description' => ['required', 'string', 'max:255'],
         ];
     }
 
@@ -54,6 +58,7 @@ class SaveWorkOrderRequest extends FormRequest
     {
         return [
             'boat_id.exists' => __('The boat does not belong to the selected client.'),
+            'materials.max' => __('Up to :max planned materials.', ['max' => 10]),
         ];
     }
 }

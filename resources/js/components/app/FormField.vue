@@ -8,12 +8,13 @@ defineProps<{
     error?: string;
     hint?: string;
     required?: boolean;
+    labelClass?: string;
 }>();
 </script>
 
 <template>
     <div class="grid gap-2">
-        <Label :for="$props.for">
+        <Label :for="$props.for" :class="labelClass">
             {{ label }}
             <span v-if="required" class="text-destructive" aria-hidden="true"
                 >*</span

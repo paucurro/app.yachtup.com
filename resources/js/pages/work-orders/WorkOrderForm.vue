@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Link, useForm } from '@inertiajs/vue3';
+import { Plus, X } from '@lucide/vue';
 import { ref, watch } from 'vue';
 import WorkOrderController from '@/actions/App/Http/Controllers/Office/WorkOrderController';
 import FormField from '@/components/app/FormField.vue';
@@ -34,8 +35,31 @@ const form = useForm(
         work_order_type_id: props.workOrder?.work_order_type_id ?? null,
         title: props.workOrder?.title ?? '',
         description: props.workOrder?.description ?? '',
+        materials: (props.workOrder?.materials ?? []).map((material) => ({
+            id: material.id as number | null,
+            quantity: material.quantity as number | string,
+            description: material.description,
+        })),
     },
 );
+
+const MAX_MATERIALS = 10;
+
+function addMaterial() {
+    if (form.materials.length < MAX_MATERIALS) {
+        form.materials.push({ id: null, quantity: 1, description: '' });
+    }
+}
+
+function removeMaterial(index: number) {
+    form.materials.splice(index, 1);
+}
+
+function materialError(index: number, field: 'quantity' | 'description') {
+    return (form.errors as Record<string, string | undefined>)[
+        `materials.${index}.${field}`
+    ];
+}
 
 watch(selectedClient, (option) => {
     form.client_id = option?.value ?? null;
@@ -156,6 +180,91 @@ function submit() {
                     @change="form.validate('description')"
                 />
             </FormField>
+        </section>
+
+        <section class="grid gap-4 rounded-xl border bg-card p-4 md:p-6">
+            <div class="grid gap-1">
+                <h2 class="text-lg font-semibold">
+                    {{ $t('Planned materials') }}
+                </h2>
+                <p class="text-sm text-muted-foreground">
+                    {{
+                        $t(
+                            'The technician confirms in the report what was used. Up to :max lines.',
+                            { max: MAX_MATERIALS },
+                        )
+                    }}
+                </p>
+            </div>
+
+            <ul v-if="form.materials.length" class="grid gap-3">
+                <li
+                    v-for="(material, index) in form.materials"
+                    :key="material.id ?? `new-${index}`"
+                    class="grid grid-cols-[6rem_1fr_auto] items-start gap-2"
+                >
+                    <FormField
+                        :label="$t('Quantity')"
+                        :for="`material-quantity-${index}`"
+                        :error="materialError(index, 'quantity')"
+                        :label-class="index > 0 ? 'sr-only' : undefined"
+                    >
+                        <Input
+                            :id="`material-quantity-${index}`"
+                            v-model="material.quantity"
+                            type="number"
+                            inputmode="decimal"
+                            min="0.01"
+                            step="any"
+                            :aria-invalid="!!materialError(index, 'quantity')"
+                        />
+                    </FormField>
+                    <FormField
+                        :label="$t('Description')"
+                        :for="`material-description-${index}`"
+                        :error="materialError(index, 'description')"
+                        :label-class="index > 0 ? 'sr-only' : undefined"
+                    >
+                        <Input
+                            :id="`material-description-${index}`"
+                            v-model="material.description"
+                            maxlength="255"
+                            :placeholder="$t('Oil filter')"
+                            :aria-invalid="
+                                !!materialError(index, 'description')
+                            "
+                        />
+                    </FormField>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        :class="index === 0 ? 'mt-7' : ''"
+                        :aria-label="$t('Remove line')"
+                        @click="removeMaterial(index)"
+                    >
+                        <X />
+                    </Button>
+                </li>
+            </ul>
+            <p
+                v-if="(form.errors as Record<string, string>).materials"
+                class="text-sm text-destructive"
+            >
+                {{ (form.errors as Record<string, string>).materials }}
+            </p>
+
+            <div>
+                <Button
+                    type="button"
+                    variant="outline"
+                    :disabled="form.materials.length >= MAX_MATERIALS"
+                    @click="addMaterial"
+                >
+                    <Plus />
+                    {{ $t('Add material') }}
+                </Button>
+            </div>
         </section>
 
         <div class="flex flex-wrap justify-end gap-3">

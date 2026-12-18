@@ -110,3 +110,24 @@ export function todayInMadrid(): string {
         timeZone: 'Europe/Madrid',
     }).format(new Date());
 }
+
+/** A number in the interface language: "1,5" in Spanish and German. */
+export function formatNumber(value: number, maximumFractionDigits = 2): string {
+    return new Intl.NumberFormat(usePage().props.locale ?? 'es', {
+        maximumFractionDigits,
+    }).format(value);
+}
+
+/** File size for people: "850 KB", "3,2 MB". */
+export function formatFileSize(bytes: number): string {
+    const units = ['B', 'KB', 'MB', 'GB'];
+    let value = bytes;
+    let unit = 0;
+
+    while (value >= 1024 && unit < units.length - 1) {
+        value /= 1024;
+        unit++;
+    }
+
+    return `${formatNumber(value, unit < 2 ? 0 : 1)} ${units[unit]}`;
+}

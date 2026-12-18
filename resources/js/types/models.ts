@@ -144,6 +144,25 @@ export type WorkOrder = {
     creator?: string | null;
     status_changes?: WorkOrderStatusChange[];
     assignments?: WorkOrderAssignment[];
+    materials?: PlannedMaterial[];
+    attachments?: Attachment[];
+};
+
+export type PlannedMaterial = {
+    id: number;
+    quantity: number;
+    description: string;
+};
+
+export type Attachment = {
+    id: number;
+    name: string;
+    mime_type: string;
+    size: number;
+    is_image: boolean;
+    url: string;
+    uploader?: string | null;
+    created_at: string;
 };
 
 export type HolidayScope = 'nacional' | 'autonomico' | 'local';

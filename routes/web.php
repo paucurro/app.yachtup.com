@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\Catalog\AbsenceTypeController;
 use App\Http\Controllers\Catalog\DisplayScreenController;
@@ -18,6 +19,7 @@ use App\Http\Controllers\Office\ClientImportController;
 use App\Http\Controllers\Office\ClientLookupController;
 use App\Http\Controllers\Office\PlanningCheckController;
 use App\Http\Controllers\Office\WorkOrderAssignmentController;
+use App\Http\Controllers\Office\WorkOrderAttachmentController;
 use App\Http\Controllers\Office\WorkOrderController;
 use App\Http\Controllers\Office\WorkOrderLookupController;
 use App\Http\Controllers\Office\WorkOrderStatusController;
@@ -38,6 +40,8 @@ Route::middleware('auth')->group(function () {
     Route::inertia('inicio', 'Dashboard')->name('dashboard');
 
     Route::get('calendario', CalendarController::class)->name('calendar.index');
+    Route::get('adjuntos/{attachment}', [AttachmentController::class, 'show'])->name('attachments.show');
+    Route::delete('adjuntos/{attachment}', [AttachmentController::class, 'destroy'])->name('attachments.destroy');
 
     Route::middleware('can:access-technician-area')->group(function () {
         Route::inertia('mis-trabajos', 'ComingSoon', ['section' => 'My jobs', 'phase' => 2])->name('my-jobs.index');
@@ -54,6 +58,7 @@ Route::middleware('auth')->group(function () {
             ->parameters(['trabajos' => 'workOrder'])
             ->names('work-orders');
         Route::post('trabajos/{workOrder}/estado', WorkOrderStatusController::class)->name('work-orders.status');
+        Route::post('trabajos/{workOrder}/adjuntos', [WorkOrderAttachmentController::class, 'store'])->name('work-orders.attachments.store');
         Route::post('trabajos/{workOrder}/asignaciones', [WorkOrderAssignmentController::class, 'store'])->name('work-orders.assignments.store');
         Route::put('asignaciones/{assignment}', [WorkOrderAssignmentController::class, 'update'])->name('assignments.update');
         Route::delete('asignaciones/{assignment}', [WorkOrderAssignmentController::class, 'destroy'])->name('assignments.destroy');

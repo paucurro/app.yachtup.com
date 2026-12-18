@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Office;
 
 use App\Actions\WorkOrders\CreateWorkOrder;
+use App\Actions\WorkOrders\SyncPlannedMaterials;
 use App\Enums\WorkOrderStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\WorkOrders\SaveWorkOrderRequest;
@@ -17,6 +18,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -82,12 +84,17 @@ class WorkOrderController extends Controller
         ]);
     }
 
-    public function store(SaveWorkOrderRequest $request, CreateWorkOrder $createWorkOrder): RedirectResponse
+    public function store(SaveWorkOrderRequest $request, CreateWorkOrder $createWorkOrder, SyncPlannedMaterials $syncMaterials): RedirectResponse
     {
         /** @var array{client_id: int, boat_id: int, work_order_type_id: int, title: string, description?: string|null} $data */
-        $data = $request->validated();
+        $data = $request->safe()->except('materials');
 
-        $workOrder = $createWorkOrder->handle($data, $request->user());
+        $workOrder = DB::transaction(function () use ($data, $request, $createWorkOrder, $syncMaterials) {
+            $workOrder = $createWorkOrder->handle($data, $request->user());
+            $syncMaterials->handle($workOrder, $this->materials($request));
+
+            return $workOrder;
+        });
 
         $this->toast(__('Job :code created.', ['code' => $workOrder->code]));
 
@@ -100,7 +107,7 @@ class WorkOrderController extends Controller
 
         return Inertia::render('work-orders/Show', [
             'workOrder' => WorkOrderResource::make($workOrder->load([
-                'client', 'boat.port', 'type', 'creator', 'statusChanges.user',
+                'client', 'boat.port', 'type', 'creator', 'statusChanges.user', 'materials', 'attachments.uploader:id,name',
                 'assignments.user:id,name,color', 'assignments.forcer:id,name',
             ])),
             'technicians' => fn () => array_values(User::query()->technicians()->active()->orderBy('name')->get(['id', 'name', 'color'])
@@ -118,7 +125,7 @@ class WorkOrderController extends Controller
     {
         Gate::authorize('update', $workOrder);
 
-        $workOrder->load(['client', 'boat', 'type']);
+        $workOrder->load(['client', 'boat', 'type', 'materials']);
 
         return Inertia::render('work-orders/Edit', [
             'workOrder' => WorkOrderResource::make($workOrder),
@@ -128,9 +135,12 @@ class WorkOrderController extends Controller
         ]);
     }
 
-    public function update(SaveWorkOrderRequest $request, WorkOrder $workOrder): RedirectResponse
+    public function update(SaveWorkOrderRequest $request, WorkOrder $workOrder, SyncPlannedMaterials $syncMaterials): RedirectResponse
     {
-        $workOrder->update($request->validated());
+        DB::transaction(function () use ($request, $workOrder, $syncMaterials) {
+            $workOrder->update($request->safe()->except('materials'));
+            $syncMaterials->handle($workOrder, $this->materials($request));
+        });
 
         $this->toast(__('Changes saved.'));
 
@@ -153,6 +163,15 @@ class WorkOrderController extends Controller
         $this->toast(__('Job deleted.'));
 
         return to_route('work-orders.index');
+    }
+
+    /**
+     * @return list<array{id?: int|null, quantity: float|int|string, description: string}>
+     */
+    private function materials(SaveWorkOrderRequest $request): array
+    {
+        /** @var list<array{id?: int|null, quantity: float|int|string, description: string}> */
+        return array_values($request->validated('materials', []));
     }
 
     /**

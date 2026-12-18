@@ -1,15 +1,26 @@
 <script setup lang="ts">
 import { Head, Link, setLayoutProps } from '@inertiajs/vue3';
-import { ArrowLeft, ArrowRight, Pencil, Trash2 } from '@lucide/vue';
+import {
+    ArrowLeft,
+    ArrowRight,
+    Package,
+    Paperclip,
+    Pencil,
+    Trash2,
+} from '@lucide/vue';
 import { computed } from 'vue';
 import WorkOrderController from '@/actions/App/Http/Controllers/Office/WorkOrderController';
+import WorkOrderAttachmentController from '@/actions/App/Http/Controllers/Office/WorkOrderAttachmentController';
 import WorkOrderStatusController from '@/actions/App/Http/Controllers/Office/WorkOrderStatusController';
+import EmptyState from '@/components/app/EmptyState.vue';
 import ConfirmAction from '@/components/app/ConfirmAction.vue';
 import PageContainer from '@/components/app/PageContainer.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
+import AttachmentList from '@/components/attachments/AttachmentList.vue';
+import AttachmentUploader from '@/components/attachments/AttachmentUploader.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
-import { formatDate } from '@/lib/i18n';
+import { formatDate, formatNumber } from '@/lib/i18n';
 import { show as showBoat } from '@/routes/boats';
 import { show as showClient } from '@/routes/clients';
 import { edit, index, show } from '@/routes/work-orders';
@@ -136,6 +147,65 @@ setLayoutProps({
                         </dd>
                     </div>
                 </dl>
+            </section>
+
+            <section
+                class="grid content-start gap-4 rounded-xl border bg-card p-4 md:p-6 lg:col-span-2 lg:row-start-3"
+            >
+                <h2 class="font-semibold">{{ $t('Planned materials') }}</h2>
+                <ul
+                    v-if="workOrder.materials?.length"
+                    class="divide-y rounded-lg border text-sm"
+                >
+                    <li
+                        v-for="material in workOrder.materials"
+                        :key="material.id"
+                        class="flex gap-4 px-3 py-2"
+                    >
+                        <span class="w-16 shrink-0 text-right tabular-nums">
+                            {{ formatNumber(material.quantity) }}
+                        </span>
+                        <span>{{ material.description }}</span>
+                    </li>
+                </ul>
+                <EmptyState
+                    v-else
+                    :icon="Package"
+                    :title="$t('No planned materials')"
+                    :description="
+                        $t(
+                            'Add them when editing the job, so the technician brings them.',
+                        )
+                    "
+                />
+            </section>
+
+            <section
+                class="grid content-start gap-4 rounded-xl border bg-card p-4 md:p-6 lg:col-span-2 lg:row-start-4"
+            >
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h2 class="font-semibold">{{ $t('Files') }}</h2>
+                    <AttachmentUploader
+                        :action="
+                            WorkOrderAttachmentController.store(workOrder.id)
+                        "
+                    />
+                </div>
+                <AttachmentList
+                    v-if="workOrder.attachments?.length"
+                    :attachments="workOrder.attachments"
+                    can-delete
+                />
+                <EmptyState
+                    v-else
+                    :icon="Paperclip"
+                    :title="$t('No files yet')"
+                    :description="
+                        $t(
+                            'Photos of the damage, quotes or manuals the technician should see.',
+                        )
+                    "
+                />
             </section>
 
             <PlanningSection

@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Enums\WorkOrderStatus;
 use App\Models\WorkOrder;
+use App\Models\WorkOrderMaterial;
 use App\Models\WorkOrderStatusChange;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -42,6 +43,12 @@ class WorkOrderResource extends JsonResource
                 'color' => $this->type->color,
             ]),
             'creator' => $this->whenLoaded('creator', fn () => $this->creator?->name),
+            'materials' => $this->whenLoaded('materials', fn () => $this->materials->map(fn (WorkOrderMaterial $material) => [
+                'id' => $material->id,
+                'quantity' => (float) $material->quantity,
+                'description' => $material->description,
+            ])->values()->all()),
+            'attachments' => AttachmentResource::collection($this->whenLoaded('attachments')),
             'assignments' => WorkOrderAssignmentResource::collection($this->whenLoaded('assignments')),
             'status_changes' => $this->whenLoaded('statusChanges', fn () => $this->statusChanges
                 ->map(fn (WorkOrderStatusChange $change) => [

@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 /**
  * A job for a client's boat ("trabajo"). Planned per day with technicians; each
@@ -34,6 +35,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read WorkOrderType $type
  * @property-read User|null $creator
  * @property-read Collection<int, WorkOrderAssignment> $assignments
+ * @property-read Collection<int, WorkOrderMaterial> $materials
+ * @property-read Collection<int, Attachment> $attachments
  */
 #[Fillable(['client_id', 'boat_id', 'work_order_type_id', 'title', 'description'])]
 class WorkOrder extends Model
@@ -104,6 +107,22 @@ class WorkOrder extends Model
     public function assignments(): HasMany
     {
         return $this->hasMany(WorkOrderAssignment::class)->orderBy('date')->orderBy('starts_at');
+    }
+
+    /**
+     * @return HasMany<WorkOrderMaterial, $this>
+     */
+    public function materials(): HasMany
+    {
+        return $this->hasMany(WorkOrderMaterial::class)->orderBy('position');
+    }
+
+    /**
+     * @return MorphMany<Attachment, $this>
+     */
+    public function attachments(): MorphMany
+    {
+        return $this->morphMany(Attachment::class, 'attachable')->latest('id');
     }
 
     /**
