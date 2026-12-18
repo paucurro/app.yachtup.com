@@ -24,6 +24,7 @@ use App\Http\Controllers\Office\WorkOrderAttachmentController;
 use App\Http\Controllers\Office\WorkOrderController;
 use App\Http\Controllers\Office\WorkOrderLookupController;
 use App\Http\Controllers\Office\WorkOrderStatusController;
+use App\Http\Controllers\ReportAttachmentController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReportTimeEntryController;
 use App\Http\Controllers\Technician\MyJobController;
@@ -46,6 +47,8 @@ Route::middleware('auth')->group(function () {
 
     Route::get('calendario', CalendarController::class)->name('calendar.index');
     Route::get('partes/{report}', [ReportController::class, 'show'])->name('reports.show');
+    Route::put('partes/{report}', [ReportController::class, 'update'])->name('reports.update');
+    Route::post('partes/{report}/fotos', [ReportAttachmentController::class, 'store'])->name('reports.attachments.store');
     Route::post('partes/{report}/tramos/iniciar', [ReportTimeEntryController::class, 'start'])->name('reports.time-entries.start');
     Route::post('partes/{report}/tramos/parar', [ReportTimeEntryController::class, 'stop'])->name('reports.time-entries.stop');
     Route::post('partes/{report}/tramos', [ReportTimeEntryController::class, 'store'])->name('reports.time-entries.store');

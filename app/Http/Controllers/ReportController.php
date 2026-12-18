@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Reports\SaveReportContent;
 use App\Enums\TimeEntryType;
+use App\Http\Requests\Reports\SaveReportRequest;
 use App\Http\Resources\ReportResource;
 use App\Models\Report;
 use App\Models\Vehicle;
@@ -35,5 +37,18 @@ class ReportController extends Controller
                 ->map(fn (Vehicle $vehicle) => ['value' => $vehicle->id, 'label' => "{$vehicle->name} · {$vehicle->plate}"])
                 ->all()),
         ]);
+    }
+
+    /**
+     * Autosave of the answers, free text and materials (JSON).
+     */
+    public function update(SaveReportRequest $request, Report $report, SaveReportContent $saveContent): ReportResource
+    {
+        /** @var array<string, mixed> $answers */
+        $answers = $request->validated('answers') ?? [];
+
+        $saveContent->handle($report, $answers, $request->validated('free_text'), $request->materials());
+
+        return ReportResource::forPage($report);
     }
 }

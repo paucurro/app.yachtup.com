@@ -1,10 +1,21 @@
 <script setup lang="ts">
 import { Head, setLayoutProps, usePage } from '@inertiajs/vue3';
 import { MapPin } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
+import ReportAttachmentController from '@/actions/App/Http/Controllers/ReportAttachmentController';
+import ReportController from '@/actions/App/Http/Controllers/ReportController';
 import ReportTimeEntryController from '@/actions/App/Http/Controllers/ReportTimeEntryController';
+import DynamicFields from '@/components/app/DynamicFields.vue';
+import FormField from '@/components/app/FormField.vue';
 import PageContainer from '@/components/app/PageContainer.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
+import AttachmentList from '@/components/attachments/AttachmentList.vue';
+import AttachmentUploader from '@/components/attachments/AttachmentUploader.vue';
+import ReportMaterials from '@/components/reports/ReportMaterials.vue';
+import type {
+    NewLine,
+    PlannedLine,
+} from '@/components/reports/ReportMaterials.vue';
 import TimeEntryDialog from '@/components/reports/TimeEntryDialog.vue';
 import TimeTracker from '@/components/reports/TimeTracker.vue';
 import TravelDialog from '@/components/reports/TravelDialog.vue';
@@ -19,12 +30,15 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { Textarea } from '@/components/ui/textarea';
+import { useAutosave } from '@/composables/useAutosave';
 import { useReport } from '@/composables/useReport';
-import { formatDay, todayInMadrid } from '@/lib/i18n';
+import { formatDay, todayInMadrid, trans } from '@/lib/i18n';
 import { show as showReport } from '@/routes/reports';
 import { index as myJobs } from '@/routes/my-jobs';
 import { show as showWorkOrder } from '@/routes/work-orders';
 import type {
+    FieldAnswer,
     Option,
     PlannedMaterial,
     Report,
@@ -42,6 +56,102 @@ const props = defineProps<{
 const { report, busy, errors, send } = useReport(() => props.report.data);
 const canEdit = computed(() => report.value.can.update);
 const isReportDay = computed(() => report.value.date === todayInMadrid());
+
+/* Answers, free text and materials: a local draft saved a moment after each change. */
+const MAX_MATERIAL_LINES = 10;
+const initial = props.report.data;
+const draft = reactive({
+    answers: { ...initial.answers } as Record<string, FieldAnswer>,
+    free_text: initial.free_text ?? '',
+    planned: props.plannedMaterials.map((material): PlannedLine => {
+        const used = initial.materials.find(
+            (line) => line.work_order_material_id === material.id,
+        );
+
+        return {
+            work_order_material_id: material.id,
+            description: material.description,
+            planned: material.quantity,
+            used: !!used,
+            quantity: used?.quantity ?? material.quantity,
+        };
+    }),
+    added: initial.materials
+        .filter((line) => line.origin === 'nuevo')
+        .map((line): NewLine => ({
+            key: String(line.id),
+            quantity: line.quantity,
+            description: line.description,
+        })),
+});
+
+function contentPayload() {
+    return {
+        answers: draft.answers,
+        free_text: draft.free_text,
+        materials: [
+            ...draft.planned
+                .filter((line) => line.used)
+                .map((line) => ({
+                    origin: 'previsto',
+                    work_order_material_id: line.work_order_material_id,
+                    quantity: line.quantity,
+                    description: line.description,
+                })),
+            ...draft.added
+                .filter((line) => line.description.trim() !== '')
+                .map((line) => ({
+                    origin: 'nuevo',
+                    quantity: line.quantity,
+                    description: line.description,
+                })),
+        ],
+    };
+}
+
+const autosave = useAutosave(
+    () => draft,
+    () =>
+        send(ReportController.update(report.value.id), contentPayload(), {
+            quiet: true,
+        }),
+    { enabled: () => canEdit.value },
+);
+
+const autosaveText = computed(() => {
+    switch (autosave.state.value) {
+        case 'saving':
+            return trans('Saving…');
+        case 'pending':
+            return trans('Unsaved changes');
+        case 'error':
+            return (
+                Object.values(errors.value)[0] ??
+                trans('Could not save the changes.')
+            );
+        default:
+            return autosave.savedAt.value
+                ? trans('Saved at :time', {
+                      time: autosave.savedAt.value.toLocaleTimeString(
+                          undefined,
+                          { hour: '2-digit', minute: '2-digit' },
+                      ),
+                  })
+                : '';
+    }
+});
+
+const answerErrors = computed(() =>
+    Object.fromEntries(
+        Object.entries(errors.value)
+            .filter(([key]) => key.startsWith('answers.'))
+            .map(([key, message]) => [key.slice(8), message]),
+    ),
+);
+
+const isFreeTextMode = computed(
+    () => report.value.work_order.type.mode === 'texto_libre',
+);
 
 /* Time slots */
 const travelOpen = ref(false);
@@ -165,6 +275,90 @@ setLayoutProps({
             @edit="openEntryDialog"
             @remove="entryToDelete = $event"
         />
+
+        <section
+            class="grid gap-4 rounded-xl border bg-card p-4 md:p-6"
+            aria-labelledby="work-heading"
+        >
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="work-heading" class="font-semibold">
+                    {{ $t('Work done') }}
+                </h2>
+                <span
+                    v-if="canEdit && autosaveText"
+                    class="text-xs"
+                    :class="
+                        autosave.state.value === 'error'
+                            ? 'text-destructive'
+                            : 'text-muted-foreground'
+                    "
+                    role="status"
+                >
+                    {{ autosaveText }}
+                </span>
+            </div>
+
+            <DynamicFields
+                v-if="
+                    !isFreeTextMode &&
+                    report.work_order.type.fields_schema.length
+                "
+                v-model="draft.answers"
+                :schema="report.work_order.type.fields_schema"
+                id-prefix="answer"
+                :errors="answerErrors"
+                :disabled="!canEdit"
+            />
+
+            <FormField
+                :label="
+                    isFreeTextMode
+                        ? $t('Description of the work')
+                        : $t('Remarks')
+                "
+                for="report-free-text"
+                :error="errors.free_text"
+                :required="isFreeTextMode"
+            >
+                <Textarea
+                    id="report-free-text"
+                    v-model="draft.free_text"
+                    :rows="isFreeTextMode ? 8 : 4"
+                    :disabled="!canEdit"
+                />
+            </FormField>
+        </section>
+
+        <ReportMaterials
+            v-model:planned="draft.planned"
+            v-model:added="draft.added"
+            :disabled="!canEdit"
+            :max="MAX_MATERIAL_LINES"
+        />
+
+        <section
+            class="grid gap-4 rounded-xl border bg-card p-4 md:p-6"
+            aria-labelledby="photos-heading"
+        >
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <h2 id="photos-heading" class="font-semibold">
+                    {{ $t('Photos') }}
+                </h2>
+                <AttachmentUploader
+                    v-if="canEdit"
+                    :action="ReportAttachmentController.store(report.id)"
+                    :label="$t('Add photos')"
+                />
+            </div>
+            <AttachmentList
+                v-if="report.attachments.length"
+                :attachments="report.attachments"
+                :can-delete="canEdit"
+            />
+            <p v-else class="text-sm text-muted-foreground">
+                {{ $t('No photos yet.') }}
+            </p>
+        </section>
 
         <TravelDialog
             v-model:open="travelOpen"
