@@ -52,6 +52,8 @@ return [
     'required' => 'required',
     'role' => 'role',
     'scope' => 'scope',
+    'signature' => 'signature',
+    'signed_by' => 'signer\'s name',
     'started_at' => 'start',
     'starts_at' => 'start time',
     'starts_on' => 'from',

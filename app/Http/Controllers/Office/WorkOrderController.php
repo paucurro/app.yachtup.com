@@ -107,7 +107,7 @@ class WorkOrderController extends Controller
 
         return Inertia::render('work-orders/Show', [
             'workOrder' => WorkOrderResource::make($workOrder->load([
-                'client', 'boat.port', 'type', 'creator', 'statusChanges.user', 'materials', 'attachments.uploader:id,name',
+                'client', 'boat.port', 'type', 'creator', 'statusChanges.user', 'materials', 'attachments.uploader:id,name', 'reports.user:id,name',
                 'assignments.user:id,name,color', 'assignments.forcer:id,name',
             ])),
             'technicians' => fn () => array_values(User::query()->technicians()->active()->orderBy('name')->get(['id', 'name', 'color'])

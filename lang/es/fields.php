@@ -52,6 +52,8 @@ return [
     'required' => 'obligatorio',
     'role' => 'rol',
     'scope' => 'ámbito',
+    'signature' => 'firma',
+    'signed_by' => 'nombre de quien firma',
     'started_at' => 'inicio',
     'starts_at' => 'hora de inicio',
     'starts_on' => 'desde',

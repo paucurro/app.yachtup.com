@@ -52,6 +52,8 @@ return [
     'required' => 'Pflichtfeld',
     'role' => 'Rolle',
     'scope' => 'Geltungsbereich',
+    'signature' => 'Unterschrift',
+    'signed_by' => 'Name des Unterzeichners',
     'started_at' => 'Beginn',
     'starts_at' => 'Startzeit',
     'starts_on' => 'von',

@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Enums\WorkOrderStatus;
+use App\Models\Report;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderMaterial;
 use App\Models\WorkOrderStatusChange;
@@ -49,6 +50,13 @@ class WorkOrderResource extends JsonResource
                 'description' => $material->description,
             ])->values()->all()),
             'attachments' => AttachmentResource::collection($this->whenLoaded('attachments')),
+            'reports' => $this->whenLoaded('reports', fn () => $this->reports->map(fn (Report $report) => [
+                'id' => $report->id,
+                'date' => $report->date->toDateString(),
+                'technician' => $report->user->name,
+                'status' => ['value' => $report->status->value, 'label' => $report->status->label(), 'tone' => $report->status->tone()],
+                'signed_by' => $report->signed_by,
+            ])->values()->all()),
             'assignments' => WorkOrderAssignmentResource::collection($this->whenLoaded('assignments')),
             'status_changes' => $this->whenLoaded('statusChanges', fn () => $this->statusChanges
                 ->map(fn (WorkOrderStatusChange $change) => [

@@ -148,6 +148,15 @@ export type WorkOrder = {
     assignments?: WorkOrderAssignment[];
     materials?: PlannedMaterial[];
     attachments?: Attachment[];
+    reports?: WorkOrderReport[];
+};
+
+export type WorkOrderReport = {
+    id: number;
+    date: string;
+    technician: string;
+    status: StatusData<ReportStatus>;
+    signed_by: string | null;
 };
 
 export type PlannedMaterial = {

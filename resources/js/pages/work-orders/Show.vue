@@ -20,7 +20,8 @@ import AttachmentList from '@/components/attachments/AttachmentList.vue';
 import AttachmentUploader from '@/components/attachments/AttachmentUploader.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
-import { formatDate, formatNumber } from '@/lib/i18n';
+import { formatDate, formatDay, formatNumber } from '@/lib/i18n';
+import { show as showReport } from '@/routes/reports';
 import { show as showBoat } from '@/routes/boats';
 import { show as showClient } from '@/routes/clients';
 import { edit, index, show } from '@/routes/work-orders';
@@ -152,6 +153,39 @@ setLayoutProps({
             <section
                 class="grid content-start gap-4 rounded-xl border bg-card p-4 md:p-6 lg:col-span-2 lg:row-start-3"
             >
+                <h2 class="font-semibold">{{ $t('Reports') }}</h2>
+                <ul
+                    v-if="workOrder.reports?.length"
+                    class="divide-y rounded-lg border text-sm"
+                >
+                    <li v-for="item in workOrder.reports" :key="item.id">
+                        <Link
+                            :href="showReport(item.id)"
+                            class="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2.5 hover:bg-accent/50"
+                        >
+                            <span class="font-medium">{{
+                                formatDay(item.date)
+                            }}</span>
+                            <span class="flex-1">{{ item.technician }}</span>
+                            <StatusBadge
+                                :label="item.status.label"
+                                :tone="item.status.tone"
+                            />
+                        </Link>
+                    </li>
+                </ul>
+                <p v-else class="text-sm text-muted-foreground">
+                    {{
+                        $t(
+                            'The technicians start their reports from “My jobs” on the planned day.',
+                        )
+                    }}
+                </p>
+            </section>
+
+            <section
+                class="grid content-start gap-4 rounded-xl border bg-card p-4 md:p-6 lg:col-span-2 lg:row-start-4"
+            >
                 <h2 class="font-semibold">{{ $t('Planned materials') }}</h2>
                 <ul
                     v-if="workOrder.materials?.length"
@@ -181,7 +215,7 @@ setLayoutProps({
             </section>
 
             <section
-                class="grid content-start gap-4 rounded-xl border bg-card p-4 md:p-6 lg:col-span-2 lg:row-start-4"
+                class="grid content-start gap-4 rounded-xl border bg-card p-4 md:p-6 lg:col-span-2 lg:row-start-5"
             >
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <h2 class="font-semibold">{{ $t('Files') }}</h2>

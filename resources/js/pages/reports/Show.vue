@@ -1,21 +1,26 @@
 <script setup lang="ts">
 import { Head, setLayoutProps, usePage } from '@inertiajs/vue3';
-import { MapPin } from '@lucide/vue';
+import { FileDown, MapPin, PenLine, RotateCcw, Send } from '@lucide/vue';
 import { computed, reactive, ref } from 'vue';
 import ReportAttachmentController from '@/actions/App/Http/Controllers/ReportAttachmentController';
 import ReportController from '@/actions/App/Http/Controllers/ReportController';
+import ReportStatusController from '@/actions/App/Http/Controllers/ReportStatusController';
 import ReportTimeEntryController from '@/actions/App/Http/Controllers/ReportTimeEntryController';
+import ConfirmAction from '@/components/app/ConfirmAction.vue';
 import DynamicFields from '@/components/app/DynamicFields.vue';
 import FormField from '@/components/app/FormField.vue';
 import PageContainer from '@/components/app/PageContainer.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
+import StickyActionBar from '@/components/app/StickyActionBar.vue';
 import AttachmentList from '@/components/attachments/AttachmentList.vue';
 import AttachmentUploader from '@/components/attachments/AttachmentUploader.vue';
+import ReportHistory from '@/components/reports/ReportHistory.vue';
 import ReportMaterials from '@/components/reports/ReportMaterials.vue';
 import type {
     NewLine,
     PlannedLine,
 } from '@/components/reports/ReportMaterials.vue';
+import SignatureDialog from '@/components/reports/SignatureDialog.vue';
 import TimeEntryDialog from '@/components/reports/TimeEntryDialog.vue';
 import TimeTracker from '@/components/reports/TimeTracker.vue';
 import TravelDialog from '@/components/reports/TravelDialog.vue';
@@ -30,10 +35,13 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useAutosave } from '@/composables/useAutosave';
 import { useReport } from '@/composables/useReport';
-import { formatDay, todayInMadrid, trans } from '@/lib/i18n';
+import { formatDate, formatDay, todayInMadrid, trans } from '@/lib/i18n';
+import { toast } from 'vue-sonner';
 import { show as showReport } from '@/routes/reports';
 import { index as myJobs } from '@/routes/my-jobs';
 import { show as showWorkOrder } from '@/routes/work-orders';
@@ -152,6 +160,47 @@ const answerErrors = computed(() =>
 const isFreeTextMode = computed(
     () => report.value.work_order.type.mode === 'texto_libre',
 );
+
+/* Sending and signing */
+const signOpen = ref(false);
+
+async function submitReport() {
+    await autosave.flush();
+
+    if (await send(ReportStatusController.submit(report.value.id))) {
+        toast.success(trans('Report sent to the office.'));
+    }
+}
+
+async function openSignature() {
+    await autosave.flush();
+    errors.value = {};
+    signOpen.value = true;
+}
+
+async function signReport(payload: Record<string, unknown>) {
+    if (
+        await send(ReportStatusController.sign(report.value.id), payload, {
+            quiet: true,
+        })
+    ) {
+        signOpen.value = false;
+        toast.success(trans('Report signed.'));
+
+        return;
+    }
+
+    // Missing data of the report itself: close the dialog so it can be seen.
+    if (
+        !['signature', 'signed_by', 'email'].some((key) => key in errors.value)
+    ) {
+        signOpen.value = false;
+        toast.error(
+            Object.values(errors.value)[0] ??
+                trans('Could not save the changes.'),
+        );
+    }
+}
 
 /* Time slots */
 const travelOpen = ref(false);
@@ -359,6 +408,97 @@ setLayoutProps({
                 {{ $t('No photos yet.') }}
             </p>
         </section>
+
+        <section
+            v-if="report.signed_at"
+            class="grid gap-1 rounded-xl border border-success/40 bg-success/10 p-4 text-sm"
+        >
+            <p class="font-semibold">
+                {{ $t('Signed by :name', { name: report.signed_by ?? '' }) }}
+            </p>
+            <p class="text-muted-foreground">
+                {{ formatDate(report.signed_at, true) }}
+            </p>
+        </section>
+
+        <p
+            v-if="errors.time_entries"
+            class="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
+            role="alert"
+        >
+            {{ errors.time_entries }}
+        </p>
+
+        <ReportHistory
+            v-if="!isTechnician && report.logs?.length"
+            :logs="report.logs"
+        />
+
+        <StickyActionBar
+            v-if="
+                report.can.submit ||
+                report.can.sign ||
+                report.can.reopen ||
+                report.has_pdf
+            "
+        >
+            <Button v-if="report.has_pdf" variant="outline" as-child>
+                <a
+                    :href="ReportStatusController.pdf.url(report.id)"
+                    target="_blank"
+                    rel="noopener"
+                >
+                    <FileDown />
+                    {{ $t('PDF') }}
+                </a>
+            </Button>
+            <ConfirmAction
+                v-if="report.can.reopen"
+                :action="ReportStatusController.reopen(report.id)"
+                :title="$t('Reopen the report?')"
+                :description="
+                    $t(
+                        'It goes back to draft so the technician can change it. The signature and its PDF are removed; the history keeps who signed.',
+                    )
+                "
+                :confirm-label="$t('Reopen')"
+            >
+                <Button variant="outline">
+                    <RotateCcw />
+                    {{ $t('Reopen') }}
+                </Button>
+            </ConfirmAction>
+            <Button
+                v-if="report.can.submit"
+                variant="outline"
+                size="lg"
+                class="flex-1 sm:flex-none"
+                :disabled="busy"
+                @click="submitReport"
+            >
+                <Spinner v-if="busy && !signOpen" />
+                <Send v-else />
+                {{ $t('Send without signature') }}
+            </Button>
+            <Button
+                v-if="report.can.sign"
+                size="lg"
+                class="flex-1 sm:flex-none"
+                :disabled="busy"
+                @click="openSignature"
+            >
+                <PenLine />
+                {{ $t('Client signature') }}
+            </Button>
+        </StickyActionBar>
+
+        <SignatureDialog
+            v-model:open="signOpen"
+            :client-email="report.work_order.client.email"
+            :errors="errors"
+            :busy="busy"
+            @sign="signReport"
+        />
 
         <TravelDialog
             v-model:open="travelOpen"
