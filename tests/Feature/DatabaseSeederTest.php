@@ -32,8 +32,9 @@ test('seeding twice does not duplicate data', function () {
 
     expect(User::query()->count())->toBe(8)
         ->and(Port::query()->count())->toBe(20)
-        ->and(Client::query()->count())->toBe(6)
-        ->and(Boat::query()->count())->toBe(8)
+        ->and(Client::query()->count())->toBe(10)
+        ->and(Boat::query()->count())->toBe(30)
+        ->and(Boat::query()->whereNull('tech_sheet')->count())->toBe(0)
         ->and(WorkOrder::query()->count())->toBe(8);
 });
 
