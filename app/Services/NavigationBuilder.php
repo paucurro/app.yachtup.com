@@ -31,6 +31,7 @@ class NavigationBuilder
             ['ports', 'Ports', 'ports.index', 'anchor', 'access-office', false],
             ['absences', 'Absences', 'absences.index', 'calendar-off', 'access-office', false],
             ['billing', 'Billing', 'billing.index', 'receipt-euro', 'access-office', false],
+            ['hours', 'Hours report', 'hours.index', 'clock', 'access-office', false],
         ],
         'Administration' => [
             ['users', 'Users', 'users.index', 'user-cog', 'access-admin', false],

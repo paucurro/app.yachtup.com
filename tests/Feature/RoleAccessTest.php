@@ -13,6 +13,7 @@ dataset('sections', [
     'boats' => ['boats.index', ['admin', 'oficina']],
     'absences' => ['absences.index', ['admin', 'oficina']],
     'billing' => ['billing.index', ['admin', 'oficina']],
+    'hours report' => ['hours.index', ['admin', 'oficina']],
     'users' => ['users.index', ['admin']],
     'configuration' => ['configuration.index', ['admin']],
 ]);

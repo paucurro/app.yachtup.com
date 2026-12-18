@@ -25,12 +25,12 @@ test('technicians see only their own work areas', function () {
 
 test('office staff see office areas but not administration', function () {
     expect(navigationKeys(User::factory()->office()->create()))
-        ->toBe(['dashboard', 'jobs', 'calendar', 'clients', 'boats', 'ports', 'absences', 'billing']);
+        ->toBe(['dashboard', 'jobs', 'calendar', 'clients', 'boats', 'ports', 'absences', 'billing', 'hours']);
 });
 
 test('admins see everything except the technician area', function () {
     expect(navigationKeys(User::factory()->admin()->create()))
-        ->toBe(['dashboard', 'jobs', 'calendar', 'clients', 'boats', 'ports', 'absences', 'billing', 'users', 'configuration']);
+        ->toBe(['dashboard', 'jobs', 'calendar', 'clients', 'boats', 'ports', 'absences', 'billing', 'hours', 'users', 'configuration']);
 });
 
 test('menu titles follow the user language', function () {

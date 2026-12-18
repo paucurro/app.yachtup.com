@@ -19,6 +19,7 @@ use App\Http\Controllers\Office\BoatLookupController;
 use App\Http\Controllers\Office\ClientController;
 use App\Http\Controllers\Office\ClientImportController;
 use App\Http\Controllers\Office\ClientLookupController;
+use App\Http\Controllers\Office\HoursReportController;
 use App\Http\Controllers\Office\PlanningCheckController;
 use App\Http\Controllers\Office\WorkOrderAssignmentController;
 use App\Http\Controllers\Office\WorkOrderAttachmentController;
@@ -102,6 +103,8 @@ Route::middleware('auth')->group(function () {
             ->parameters(['ausencias' => 'absence'])
             ->names('absences');
         Route::get('facturacion', BillingController::class)->name('billing.index');
+        Route::get('informes/horas', [HoursReportController::class, 'index'])->name('hours.index');
+        Route::get('informes/horas/excel', [HoursReportController::class, 'export'])->name('hours.export');
     });
 
     Route::middleware(['can:access-admin', 'precognitive'])->group(function () {
