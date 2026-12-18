@@ -68,8 +68,22 @@ Rutas de negocio en español (/inicio, /trabajos, /calendario, /pantalla/{token}
 Lint del front: el starter kit trae Vite+ (npm run check = Oxlint + formato) en lugar de ESLint; se mantiene.
 Tipografía Inter servida desde el propio build (plugin de fuentes de laravel-vite-plugin), necesario para el modo sin conexión.
 Zonas táctiles: botones, inputs y selects crecen a 44 px con la variante pointer-coarse.
-Pendiente para la fase 1: la tabla jobs de CLAUDE.md choca con la tabla jobs de la cola de Laravel; propuesta: work_orders (modelo WorkOrder) y work_order_assignments.
+Trabajos: tablas work_orders (modelo WorkOrder) y work_order_assignments, porque la tabla jobs es de la cola de Laravel.
 Usuarios de prueba (contraseña "password"): admin@yachtup.test, oficina@yachtup.test, tecnico@yachtup.test, lukas.becker@yachtup.test (alemán), james.walker@yachtup.test (inglés), miquel.oliver@yachtup.test (inactivo).
+
+Decisiones tomadas (fase 1, 2026-12-18)
+Fases: 3 en total. Fase 1: configuración, clientes y barcos, importación de Factusol, trabajos con planificación por días, ausencias, calendario y pantalla fija. Fase 2: Mis trabajos y parte (los tipos de trabajo ya se hicieron en la fase 1). Fase 3: facturación, modo sin conexión e informes de horas con Excel.
+Puertos los gestiona oficina; la configuración (vehículos, tipos de ausencia, tipos de trabajo, pantallas) es solo del admin.
+Trabajo: barco obligatorio y del mismo cliente. Código T-AAAA-NNNN con contador por año. Solo se borra si está pendiente y sin partes.
+Estados: un solo campo status (pendiente, planificado, en_curso, terminado, facturado, cobrado) más los datos de factura y cobro; sin columna de estado de facturación. Automático y registrado: pendiente → planificado al asignar el primer técnico, planificado → en curso al abrir el primer parte. El resto, a mano desde oficina y de un paso.
+Un técnico puede tener varios trabajos el mismo día; si las horas se solapan, aviso sin bloqueo.
+Partes: uno por asignación (trabajo, técnico y día). Si un técnico va a tres barcos en un día, hace tres partes.
+Calendario: filas con los técnicos activos. En la vista de día se ordenan por la hora de inicio de su primera asignación (sin hora, al final; empate por nombre); en semana, dos semanas y mes, por nombre. El técnico ve el calendario general en solo lectura.
+Ausencias: las registra oficina o admin; el técnico ve las suyas. Al registrar una ausencia que pisa asignaciones, la app muestra los trabajos afectados y ayuda a reasignarlos o aplazarlos.
+Festivos: tabla de festivos con los nacionales y los de Baleares de 2027, comprobados en el BOE y el BOIB. Se ven en el calendario y asignar en festivo avisa sin bloquear.
+Importación de Factusol: solo XLSX (no CSV), solo clientes; los clientes que no vienen en el archivo no se tocan.
+Pantalla fija: selector Día / Semana / Mes arriba, como Google Calendar, con Hoy y flechas; tras un rato sin tocarla vuelve a la vista por defecto. Muestra barco y puerto, no teléfonos ni importes.
+Adjuntos: disco privado, máximo 20 MB por archivo, imágenes y PDF.
 
 ===
 
