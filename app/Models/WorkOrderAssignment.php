@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * A technician planned on a job for one day, optionally with a time slot.
@@ -26,6 +27,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read WorkOrder $workOrder
  * @property-read User $user
  * @property-read User|null $forcer
+ * @property-read Report|null $report
  */
 #[Fillable(['work_order_id', 'user_id', 'date', 'starts_at', 'ends_at'])]
 class WorkOrderAssignment extends Model
@@ -65,6 +67,22 @@ class WorkOrderAssignment extends Model
     public function forcer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'forced_by');
+    }
+
+    /**
+     * @return HasOne<Report, $this>
+     */
+    public function report(): HasOne
+    {
+        return $this->hasOne(Report::class);
+    }
+
+    /**
+     * The technician can start the report from the planned day on, while the job is open.
+     */
+    public function canOpenReport(): bool
+    {
+        return $this->date->lte(today()) && $this->workOrder->canBePlanned();
     }
 
     /**

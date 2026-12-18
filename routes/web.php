@@ -9,6 +9,7 @@ use App\Http\Controllers\Catalog\HolidayController;
 use App\Http\Controllers\Catalog\PortController;
 use App\Http\Controllers\Catalog\VehicleController;
 use App\Http\Controllers\Catalog\WorkOrderTypeController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DisplayController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Office\AbsenceController;
@@ -23,6 +24,9 @@ use App\Http\Controllers\Office\WorkOrderAttachmentController;
 use App\Http\Controllers\Office\WorkOrderController;
 use App\Http\Controllers\Office\WorkOrderLookupController;
 use App\Http\Controllers\Office\WorkOrderStatusController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\Technician\MyJobController;
+use App\Http\Controllers\Technician\OpenReportController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/inicio')->name('home');
@@ -37,14 +41,17 @@ Route::get('pantalla/{token}', DisplayController::class)
     ->name('display.show');
 
 Route::middleware('auth')->group(function () {
-    Route::inertia('inicio', 'Dashboard')->name('dashboard');
+    Route::get('inicio', DashboardController::class)->name('dashboard');
 
     Route::get('calendario', CalendarController::class)->name('calendar.index');
+    Route::get('partes/{report}', [ReportController::class, 'show'])->name('reports.show');
     Route::get('adjuntos/{attachment}', [AttachmentController::class, 'show'])->name('attachments.show');
     Route::delete('adjuntos/{attachment}', [AttachmentController::class, 'destroy'])->name('attachments.destroy');
 
     Route::middleware('can:access-technician-area')->group(function () {
-        Route::inertia('mis-trabajos', 'ComingSoon', ['section' => 'My jobs', 'phase' => 2])->name('my-jobs.index');
+        Route::get('mis-trabajos', [MyJobController::class, 'index'])->name('my-jobs.index');
+        Route::get('mis-trabajos/{assignment}', [MyJobController::class, 'show'])->name('my-jobs.show');
+        Route::post('mis-trabajos/{assignment}/parte', OpenReportController::class)->name('my-jobs.report');
     });
 
     Route::middleware(['can:access-office', 'precognitive'])->group(function () {

@@ -54,8 +54,12 @@ class WorkOrderPolicy
             return Response::deny();
         }
 
-        return $workOrder->status === WorkOrderStatus::Pending
-            ? Response::allow()
-            : Response::deny(__('Only pending jobs can be deleted.'));
+        if ($workOrder->status !== WorkOrderStatus::Pending) {
+            return Response::deny(__('Only pending jobs can be deleted.'));
+        }
+
+        return $workOrder->reports()->exists()
+            ? Response::deny(__('Jobs with reports can not be deleted.'))
+            : Response::allow();
     }
 }

@@ -2,10 +2,13 @@
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { ChevronRight, Inbox } from '@lucide/vue';
 import { computed } from 'vue';
+import AssignmentCard from '@/components/my-jobs/AssignmentCard.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { useNavigation } from '@/composables/useNavigation';
 import { navIcon } from '@/lib/navIcons';
 import { dashboard } from '@/routes';
+import { index as myJobs } from '@/routes/my-jobs';
+import type { MyAssignment } from '@/types';
 
 defineOptions({
     layout: {
@@ -17,6 +20,10 @@ defineOptions({
         ],
     },
 });
+
+defineProps<{
+    todayJobs: { data: MyAssignment[] } | null;
+}>();
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
@@ -41,16 +48,42 @@ const sections = computed(() =>
         </header>
 
         <section
-            v-if="user?.role === 'tecnico'"
-            class="flex flex-col items-center gap-3 rounded-xl border border-dashed p-8 text-center"
+            v-if="todayJobs"
+            class="grid gap-3"
+            aria-labelledby="today-jobs-heading"
         >
-            <Inbox class="size-10 text-muted-foreground" aria-hidden="true" />
-            <h2 class="text-lg font-semibold">
-                {{ $t("Today's jobs") }}
-            </h2>
-            <p class="max-w-sm text-sm text-muted-foreground">
-                {{ $t('Jobs assigned to you by the office will appear here.') }}
-            </p>
+            <div class="flex items-center justify-between gap-3">
+                <h2 id="today-jobs-heading" class="text-lg font-semibold">
+                    {{ $t("Today's jobs") }}
+                </h2>
+                <Link
+                    :href="myJobs()"
+                    class="text-sm font-medium text-primary underline-offset-4 hover:underline"
+                >
+                    {{ $t('All my jobs') }}
+                </Link>
+            </div>
+            <AssignmentCard
+                v-for="assignment in todayJobs.data"
+                :key="assignment.id"
+                :assignment="assignment"
+            />
+            <div
+                v-if="!todayJobs.data.length"
+                class="flex flex-col items-center gap-3 rounded-xl border border-dashed p-8 text-center"
+            >
+                <Inbox
+                    class="size-10 text-muted-foreground"
+                    aria-hidden="true"
+                />
+                <p class="max-w-sm text-sm text-muted-foreground">
+                    {{
+                        $t(
+                            'Jobs assigned to you by the office will appear here.',
+                        )
+                    }}
+                </p>
+            </div>
         </section>
 
         <section :aria-label="$t('Sections')">

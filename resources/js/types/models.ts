@@ -1,3 +1,5 @@
+import type { StatusTone } from '@/components/StatusBadge.vue';
+
 export type Port = {
     id: number;
     name: string;
@@ -296,4 +298,115 @@ export type DisplayScreen = {
     active: boolean;
     url: string;
     last_seen_at: string | null;
+};
+
+export type StatusData<T extends string = string> = {
+    value: T;
+    label: string;
+    tone: StatusTone;
+};
+
+export type ReportStatus = 'borrador' | 'enviado' | 'firmado';
+
+export type MyAssignment = {
+    id: number;
+    date: string;
+    starts_at: string | null;
+    ends_at: string | null;
+    work_order: {
+        id: number;
+        code: string;
+        title: string;
+        description?: string | null;
+        client: string | null;
+        type: { name: string; color: string } | null;
+        materials?: PlannedMaterial[];
+        attachments?: Attachment[];
+    };
+    boat: {
+        name: string;
+        model: string | null;
+        registration: string | null;
+        port: string | null;
+        pontoon: string | null;
+        berth: string | null;
+        notes?: string | null;
+        tech_sheet?: TechSheet | null;
+    };
+    report: { id: number; status: StatusData<ReportStatus> } | null;
+    can_open_report: boolean;
+};
+
+export type TimeEntryType =
+    | 'desplazamiento'
+    | 'parada_compra'
+    | 'parada_comida'
+    | 'trabajo_in_situ';
+
+export type TimeEntry = {
+    id: number;
+    type: TimeEntryType;
+    type_label: string;
+    started_at: string;
+    ended_at: string | null;
+    minutes: number | null;
+    vehicle_id: number | null;
+    vehicle: string | null;
+    is_driver: boolean | null;
+};
+
+export type MaterialOrigin = 'previsto' | 'nuevo';
+
+export type ReportMaterial = {
+    id: number;
+    work_order_material_id: number | null;
+    origin: MaterialOrigin;
+    quantity: number;
+    description: string;
+};
+
+export type ReportLogEntry = {
+    id: number;
+    label: string;
+    user: string | null;
+    details: Record<string, unknown> | null;
+    created_at: string;
+};
+
+export type Report = {
+    id: number;
+    date: string;
+    status: StatusData<ReportStatus>;
+    answers: Record<string, FieldAnswer>;
+    free_text: string | null;
+    submitted_at: string | null;
+    signed_at: string | null;
+    signed_by: string | null;
+    has_pdf: boolean;
+    updated_at: string;
+    technician: { id: number; name: string };
+    work_order: {
+        id: number;
+        code: string;
+        title: string;
+        description: string | null;
+        client: { name: string; email: string | null };
+        type: {
+            name: string;
+            color: string;
+            mode: WorkOrderTypeMode;
+            fields_schema: FieldDefinition[];
+        };
+    };
+    boat: {
+        name: string;
+        port: string | null;
+        pontoon: string | null;
+        berth: string | null;
+    };
+    time_entries: TimeEntry[];
+    materials: ReportMaterial[];
+    attachments: Attachment[];
+    logs?: ReportLogEntry[];
+    can: { update: boolean; submit: boolean; sign: boolean; reopen: boolean };
 };

@@ -37,6 +37,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
  * @property-read Collection<int, WorkOrderAssignment> $assignments
  * @property-read Collection<int, WorkOrderMaterial> $materials
  * @property-read Collection<int, Attachment> $attachments
+ * @property-read Collection<int, Report> $reports
  */
 #[Fillable(['client_id', 'boat_id', 'work_order_type_id', 'title', 'description'])]
 class WorkOrder extends Model
@@ -115,6 +116,14 @@ class WorkOrder extends Model
     public function materials(): HasMany
     {
         return $this->hasMany(WorkOrderMaterial::class)->orderBy('position');
+    }
+
+    /**
+     * @return HasMany<Report, $this>
+     */
+    public function reports(): HasMany
+    {
+        return $this->hasMany(Report::class)->orderBy('date')->orderBy('id');
     }
 
     /**
