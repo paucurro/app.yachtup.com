@@ -3,9 +3,14 @@
 namespace Database\Seeders;
 
 use App\Actions\Planning\AssignTechnicians;
+use App\Actions\Reports\OpenReport;
+use App\Actions\Reports\SubmitReport;
 use App\Actions\WorkOrders\ChangeWorkOrderStatus;
 use App\Actions\WorkOrders\CreateWorkOrder;
+use App\Actions\WorkOrders\SyncPlannedMaterials;
 use App\Enums\CalendarView;
+use App\Enums\MaterialOrigin;
+use App\Enums\TimeEntryType;
 use App\Enums\WorkOrderStatus;
 use App\Models\Absence;
 use App\Models\AbsenceType;
@@ -14,6 +19,7 @@ use App\Models\Client;
 use App\Models\DisplayScreen;
 use App\Models\Port;
 use App\Models\User;
+use App\Models\Vehicle;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderType;
 use Carbon\CarbonImmutable;
@@ -200,6 +206,19 @@ class DemoDataSeeder extends Seeder
         $assignTechnicians->handle($job('Antifouling de temporada'), [$technician('biel.mas@yachtup.test')->id, $technician('james.walker@yachtup.test')->id], $weekdays(2, 4), null, null, $office);
         $assignTechnicians->handle($job('Instalación de plotter nuevo'), [$technician('lukas.becker@yachtup.test')->id], $weekdays(0, 0), '09:00', '14:00', $office);
 
+        $service = $job('Revisión de 500 horas');
+
+        if ($service->materials()->doesntExist()) {
+            app(SyncPlannedMaterials::class)->handle($service, [
+                ['quantity' => 1, 'description' => 'Filtro de aceite Yanmar 119305-35151'],
+                ['quantity' => 1, 'description' => 'Filtro de gasoil Yanmar 119802-55800'],
+                ['quantity' => 12, 'description' => 'Aceite 15W40 (litros)'],
+                ['quantity' => 1, 'description' => 'Impulsor bomba de agua salada'],
+            ]);
+        }
+
+        $this->report($technician('lukas.becker@yachtup.test'), $job('Instalación de plotter nuevo'), $monday);
+
         $vacation = AbsenceType::query()->where('name', 'Vacaciones')->firstOrFail();
         $training = AbsenceType::query()->where('name', 'Formación')->firstOrFail();
 
@@ -211,6 +230,38 @@ class DemoDataSeeder extends Seeder
             ['user_id' => $technician('biel.mas@yachtup.test')->id, 'starts_on' => $monday->addDays(4)->toDateString()],
             ['absence_type_id' => $training->id, 'ends_on' => $monday->addDays(4)->toDateString(), 'half_day' => true, 'notes' => 'Curso de electrónica Raymarine'],
         );
+    }
+
+    /**
+     * A report already sent to the office, with travel and work on site, so the office
+     * has something to review.
+     */
+    private function report(User $technician, WorkOrder $workOrder, CarbonImmutable $day): void
+    {
+        $assignment = $workOrder->assignments()->where('user_id', $technician->id)->whereDate('date', $day)->first();
+
+        if (! $assignment || $day->isFuture()) {
+            return;
+        }
+
+        $report = app(OpenReport::class)->handle($assignment, $technician);
+
+        if ($report->timeEntries()->exists()) {
+            return;
+        }
+
+        $vehicle = Vehicle::query()->orderBy('id')->first();
+        $at = fn (string $time): CarbonImmutable => $day->setTimeFromTimeString($time);
+
+        $report->timeEntries()->createMany([
+            ['type' => TimeEntryType::Travel, 'started_at' => $at('08:30'), 'ended_at' => $at('09:00'), 'vehicle_id' => $vehicle?->id, 'is_driver' => true],
+            ['type' => TimeEntryType::OnSiteWork, 'started_at' => $at('09:00'), 'ended_at' => $at('13:45')],
+            ['type' => TimeEntryType::Travel, 'started_at' => $at('13:45'), 'ended_at' => $at('14:15'), 'vehicle_id' => $vehicle?->id, 'is_driver' => true],
+        ]);
+        $report->update(['free_text' => 'Plotter instalado y red NMEA 2000 comprobada. Falta actualizar las cartas.']);
+        $report->materials()->create(['origin' => MaterialOrigin::New, 'quantity' => 1, 'description' => 'Cable NMEA 2000 de 5 m', 'position' => 0]);
+
+        app(SubmitReport::class)->handle($report, $technician);
     }
 
     /**

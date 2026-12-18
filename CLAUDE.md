@@ -294,3 +294,10 @@ Importación de Factusol: la fila de títulos se busca por sus nombres (el XLSX 
 
 Decisiones tomadas (fase 2, 2026-12-18)
 PDF del parte firmado: se genera y se guarda siempre. Al firmar, una casilla (marcada si el cliente tiene email) lo envía al email del cliente.
+Materiales previstos en el trabajo (work_order_materials, máximo 10). El parte confirma los previstos usados (con la cantidad real) y añade nuevos; máximo 10 de cada origen.
+Adjuntos en tabla polimórfica (trabajo o parte), disco privado, servidos por la app con permiso: oficina todo; técnico los de trabajos en los que está planificado y las fotos de sus partes.
+Mis trabajos: hoy, próximos 14 días y partes por terminar (días pasados sin parte o en borrador, últimos 60 días). El parte se abre desde el día planificado y solo si el trabajo sigue abierto. Una asignación con parte ya no se mueve ni se borra; un trabajo con partes no se borra.
+Estados del parte: borrador → enviado (sin firma) o firmado. El técnico edita solo el borrador; la oficina corrige (horas, materiales…) hasta que se firma. Firmar valida lo mismo que enviar: campos obligatorios, texto en tipos de texto libre, al menos un tramo y ninguno en marcha. Reabrir (oficina) vuelve a borrador y quita firma y PDF; el registro guarda quién había firmado.
+Tramos: los botones solo funcionan el día del parte; el móvil manda la hora en que se pulsó (sirve para el modo sin conexión). Los tramos a mano empiezan el día del parte, no terminan en el futuro y no se solapan. Altas, correcciones y borrados a mano quedan en report_logs con antes y después.
+El parte trabaja con su propia copia: los cambios van como JSON (fetch con la cookie XSRF) y la respuesta es el parte completo. Respuestas, texto y materiales se guardan solos un momento después de cada cambio.
+PDF en el idioma por defecto (va al cliente). Email al cliente en cola, con el PDF adjunto. Dependencias: barryvdh/laravel-dompdf y signature_pad.

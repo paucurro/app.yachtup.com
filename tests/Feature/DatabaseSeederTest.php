@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\ReportStatus;
 use App\Enums\WorkOrderStatus;
 use App\Models\Absence;
 use App\Models\AbsenceType;
@@ -8,12 +9,14 @@ use App\Models\Client;
 use App\Models\DisplayScreen;
 use App\Models\Holiday;
 use App\Models\Port;
+use App\Models\Report;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderAssignment;
 use App\Models\WorkOrderType;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Support\Carbon;
 
 test('the demo data covers every role and the four islands', function () {
     $this->seed(DatabaseSeeder::class);
@@ -47,6 +50,7 @@ test('seeding twice does not duplicate data', function () {
 });
 
 test('the demo jobs are consecutive and keep their status history', function () {
+    Carbon::setTestNow('2027-03-10 12:00');
     $this->seed(DatabaseSeeder::class);
 
     $paid = WorkOrder::query()->where('status', WorkOrderStatus::Paid)->sole();
@@ -54,7 +58,10 @@ test('the demo jobs are consecutive and keep their status history', function () 
     expect(WorkOrder::query()->orderBy('sequence')->pluck('sequence')->all())->toBe(range(1, 8))
         ->and($paid->statusChanges()->count())->toBe(6)
         ->and(WorkOrder::query()->where('status', WorkOrderStatus::Pending)->count())->toBe(2)
-        ->and(WorkOrder::query()->where('status', WorkOrderStatus::Planned)->count())->toBe(4);
+        ->and(WorkOrder::query()->where('status', WorkOrderStatus::Planned)->count())->toBe(3)
+        ->and(WorkOrder::query()->where('status', WorkOrderStatus::InProgress)->count())->toBe(1)
+        ->and(Report::query()->where('status', ReportStatus::Submitted)->count())->toBe(1)
+        ->and(Report::query()->sole()->timeEntries()->count())->toBe(3);
 });
 
 test('demo users can log in with the documented password', function () {
