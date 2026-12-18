@@ -3,10 +3,12 @@
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\Catalog\AbsenceTypeController;
+use App\Http\Controllers\Catalog\DisplayScreenController;
 use App\Http\Controllers\Catalog\HolidayController;
 use App\Http\Controllers\Catalog\PortController;
 use App\Http\Controllers\Catalog\VehicleController;
 use App\Http\Controllers\Catalog\WorkOrderTypeController;
+use App\Http\Controllers\DisplayController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Office\AbsenceController;
 use App\Http\Controllers\Office\BoatController;
@@ -25,6 +27,11 @@ Route::redirect('/', '/inicio')->name('home');
 Route::put('idioma', [LocaleController::class, 'update'])
     ->middleware('throttle:20,1')
     ->name('locale.update');
+
+// Workshop screen: no login, a secret and revocable link.
+Route::get('pantalla/{token}', DisplayController::class)
+    ->middleware('throttle:120,1')
+    ->name('display.show');
 
 Route::middleware('auth')->group(function () {
     Route::inertia('inicio', 'Dashboard')->name('dashboard');
@@ -85,6 +92,13 @@ Route::middleware('auth')->group(function () {
                 ->only(['index', 'store', 'update', 'destroy'])
                 ->parameters(['tipos-ausencia' => 'absenceType'])
                 ->names('absence-types');
+
+            Route::resource('pantallas', DisplayScreenController::class)
+                ->only(['index', 'store', 'update', 'destroy'])
+                ->parameters(['pantallas' => 'displayScreen'])
+                ->names('display-screens');
+            Route::post('pantallas/{displayScreen}/enlace', [DisplayScreenController::class, 'regenerateToken'])
+                ->name('display-screens.regenerate');
 
             Route::resource('festivos', HolidayController::class)
                 ->only(['index', 'store', 'update', 'destroy'])

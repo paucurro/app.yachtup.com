@@ -5,12 +5,14 @@ import {
     CalendarOff,
     ChevronRight,
     ClipboardList,
+    MonitorSmartphone,
     Truck,
 } from '@lucide/vue';
 import PageContainer from '@/components/app/PageContainer.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
 import { index as configurationIndex } from '@/routes/configuration';
 import { index as absenceTypesIndex } from '@/routes/absence-types';
+import { index as displayScreensIndex } from '@/routes/display-screens';
 import { index as holidaysIndex } from '@/routes/holidays';
 import { index as vehiclesIndex } from '@/routes/vehicles';
 import { index as workOrderTypesIndex } from '@/routes/work-order-types';
@@ -46,6 +48,13 @@ const sections = [
         description: 'National, Balearic and local public holidays.',
         href: holidaysIndex(),
         icon: CalendarHeart,
+    },
+    {
+        title: 'Screens',
+        description:
+            'Workshop screens that show the calendar without logging in.',
+        href: displayScreensIndex(),
+        icon: MonitorSmartphone,
     },
 ];
 </script>

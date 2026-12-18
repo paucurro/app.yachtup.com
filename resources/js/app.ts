@@ -13,6 +13,7 @@ void createInertiaApp({
     layout: (name) => {
         switch (true) {
             case name === 'ErrorPage':
+            case name.startsWith('display/'):
                 return null;
             case name.startsWith('auth/'):
                 return AuthLayout;

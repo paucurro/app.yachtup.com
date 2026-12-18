@@ -267,3 +267,14 @@ export type CalendarBoardData = {
     days: BoardDay[];
     rows: BoardRow[];
 };
+
+export type DisplayScreen = {
+    id: number;
+    name: string;
+    default_view: CalendarViewValue;
+    default_view_label: string;
+    idle_seconds: number;
+    active: boolean;
+    url: string;
+    last_seen_at: string | null;
+};
