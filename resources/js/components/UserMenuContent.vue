@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import UserInfo from '@/components/UserInfo.vue';
 import { useI18n } from '@/lib/i18n';
+import { forgetOfflineData } from '@/lib/offline';
 import { logout } from '@/routes';
 import { edit } from '@/routes/profile';
 import type { User } from '@/types';
@@ -28,6 +29,7 @@ const { locale, locales, changeLocale } = useI18n();
 
 const handleLogout = () => {
     router.flushAll();
+    void forgetOfflineData();
 };
 
 function onLocaleChange(value: unknown) {

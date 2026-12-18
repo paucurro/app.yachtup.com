@@ -4,6 +4,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 import { initializeFlashToast } from '@/lib/flashToast';
+import { registerServiceWorker } from '@/lib/offline';
 import { trans } from '@/lib/i18n';
 
 const appName = import.meta.env.VITE_APP_NAME || 'YachtUp';
@@ -53,3 +54,6 @@ initializeTheme();
 
 // This will listen for flash toast data from the server...
 initializeFlashToast();
+
+// Offline mode: keeps the app and the pages already opened for when there is no coverage.
+registerServiceWorker();

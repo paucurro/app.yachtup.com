@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import { Head, setLayoutProps, usePage } from '@inertiajs/vue3';
-import { FileDown, MapPin, PenLine, RotateCcw, Send } from '@lucide/vue';
+import {
+    FileDown,
+    MapPin,
+    PenLine,
+    RotateCcw,
+    Send,
+    WifiOff,
+} from '@lucide/vue';
 import { computed, reactive, ref } from 'vue';
 import ReportAttachmentController from '@/actions/App/Http/Controllers/ReportAttachmentController';
 import ReportController from '@/actions/App/Http/Controllers/ReportController';
@@ -61,18 +68,47 @@ const props = defineProps<{
     vehicles: Option<number>[];
 }>();
 
-const { report, busy, errors, send } = useReport(() => props.report.data);
+const { report, busy, errors, send, pending, online, queuedContent } =
+    useReport(() => props.report.data, {
+        type: (type) =>
+            props.entryTypes.find((option) => option.value === type)?.label ??
+            type,
+        vehicle: (id) =>
+            props.vehicles.find((option) => option.value === id)?.label ?? null,
+    });
 const canEdit = computed(() => report.value.can.update);
 const isReportDay = computed(() => report.value.date === todayInMadrid());
 
 /* Answers, free text and materials: a local draft saved a moment after each change. */
 const MAX_MATERIAL_LINES = 10;
 const initial = props.report.data;
+const saved = queuedContent as {
+    answers?: Record<string, FieldAnswer>;
+    free_text?: string | null;
+    materials?: {
+        origin: string;
+        work_order_material_id?: number | null;
+        quantity: number | string;
+        description: string;
+    }[];
+} | null;
+const startMaterials = saved?.materials
+    ? saved.materials.map((line, index) => ({
+          id: -index,
+          work_order_material_id: line.work_order_material_id ?? null,
+          origin: line.origin as 'previsto' | 'nuevo',
+          quantity: Number(line.quantity),
+          description: line.description,
+      }))
+    : initial.materials;
 const draft = reactive({
-    answers: { ...initial.answers } as Record<string, FieldAnswer>,
-    free_text: initial.free_text ?? '',
+    answers: { ...(saved?.answers ?? initial.answers) } as Record<
+        string,
+        FieldAnswer
+    >,
+    free_text: saved?.free_text ?? initial.free_text ?? '',
     planned: props.plannedMaterials.map((material): PlannedLine => {
-        const used = initial.materials.find(
+        const used = startMaterials.find(
             (line) => line.work_order_material_id === material.id,
         );
 
@@ -84,7 +120,7 @@ const draft = reactive({
             quantity: used?.quantity ?? material.quantity,
         };
     }),
-    added: initial.materials
+    added: startMaterials
         .filter((line) => line.origin === 'nuevo')
         .map((line): NewLine => ({
             key: String(line.id),
@@ -122,6 +158,7 @@ const autosave = useAutosave(
     () =>
         send(ReportController.update(report.value.id), contentPayload(), {
             quiet: true,
+            queueAs: 'content',
         }),
     { enabled: () => canEdit.value },
 );
@@ -215,17 +252,19 @@ function startEntry(type: TimeEntryType, extra: Record<string, unknown> = {}) {
         return;
     }
 
-    send(ReportTimeEntryController.start(report.value.id), {
-        type,
-        at: new Date().toISOString(),
-        ...extra,
-    });
+    send(
+        ReportTimeEntryController.start(report.value.id),
+        { type, at: new Date().toISOString(), ...extra },
+        { queueAs: 'start' },
+    );
 }
 
 function stopEntry() {
-    send(ReportTimeEntryController.stop(report.value.id), {
-        at: new Date().toISOString(),
-    });
+    send(
+        ReportTimeEntryController.stop(report.value.id),
+        { at: new Date().toISOString() },
+        { queueAs: 'stop' },
+    );
 }
 
 function openEntryDialog(entry: TimeEntry | null) {
@@ -311,6 +350,30 @@ setLayoutProps({
                 </span>
             </p>
         </section>
+
+        <p
+            v-if="!online || pending"
+            class="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/15 p-3 text-sm"
+            role="status"
+        >
+            <WifiOff class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <span>
+                <template v-if="!online">
+                    {{
+                        $t(
+                            'No coverage. Time slots and what you write are kept on this phone and sent when there is connection. Photos, sending and signing need connection.',
+                        )
+                    }}
+                </template>
+                <template v-if="pending">
+                    {{
+                        $t('Changes waiting to be sent: :count', {
+                            count: pending,
+                        })
+                    }}
+                </template>
+            </span>
+        </p>
 
         <TimeTracker
             :entries="report.time_entries"

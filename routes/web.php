@@ -26,6 +26,7 @@ use App\Http\Controllers\Office\WorkOrderAttachmentController;
 use App\Http\Controllers\Office\WorkOrderController;
 use App\Http\Controllers\Office\WorkOrderLookupController;
 use App\Http\Controllers\Office\WorkOrderStatusController;
+use App\Http\Controllers\PwaController;
 use App\Http\Controllers\ReportAttachmentController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReportStatusController;
@@ -39,6 +40,11 @@ Route::redirect('/', '/inicio')->name('home');
 Route::put('idioma', [LocaleController::class, 'update'])
     ->middleware('throttle:20,1')
     ->name('locale.update');
+
+// Offline mode: service worker and manifest from the site root.
+Route::get('{file}', PwaController::class)
+    ->whereIn('file', ['sw.js', 'manifest.webmanifest'])
+    ->name('pwa');
 
 // Workshop screen: no login, a secret and revocable link.
 Route::get('pantalla/{token}', DisplayController::class)
