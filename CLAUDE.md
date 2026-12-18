@@ -284,3 +284,13 @@ Vue components must have a single root element.
 - IMPORTANT: Activate `inertia-vue-development` when working with Inertia Vue client-side patterns.
 
 </laravel-boost-guidelines>
+
+Fase 1 cerrada (2026-12-18)
+Ausencia de medio día: nunca bloquea, solo avisa (la otra mitad se puede trabajar). Dos ausencias del mismo técnico no pueden pisarse. Un tipo de ausencia en uso no se puede borrar.
+Planificación: se asigna desde la ficha del trabajo (varios técnicos, de una fecha a otra, saltando fines de semana si se quiere, máximo 62 días) o desde una celda del calendario. Los avisos se ven en vivo antes de guardar. Forzar una ausencia que bloquea: solo admin, con motivo (queda en la asignación con quién lo forzó). Un trabajo terminado, facturado o cobrado ya no se planifica.
+Calendario: la semana empieza en lunes en todos los idiomas. En el móvil abre en la vista de día. Oficina ve el tipo de ausencia; el técnico ve el suyo y "Ausente" en los demás; la pantalla fija solo "Ausente".
+Pantalla fija: columnas default_view e idle_seconds en lugar del JSON config (se validan mejor). Se refresca cada minuto.
+Importación de Factusol: la fila de títulos se busca por sus nombres (el XLSX trae líneas de cabecera). Las filas sin código (contactos del listado extendido) se omiten. Una celda vacía nunca borra un dato. Si un email o teléfono trae varios valores, se guarda el primero. Dependencia: openspout/openspout (lee y escribe XLSX en streaming; también para el Excel de horas).
+
+Decisiones tomadas (fase 2, 2026-12-18)
+PDF del parte firmado: se genera y se guarda siempre. Al firmar, una casilla (marcada si el cliente tiene email) lo envía al email del cliente.

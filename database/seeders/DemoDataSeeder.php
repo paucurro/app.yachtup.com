@@ -2,15 +2,22 @@
 
 namespace Database\Seeders;
 
+use App\Actions\Planning\AssignTechnicians;
 use App\Actions\WorkOrders\ChangeWorkOrderStatus;
 use App\Actions\WorkOrders\CreateWorkOrder;
+use App\Enums\CalendarView;
 use App\Enums\WorkOrderStatus;
+use App\Models\Absence;
+use App\Models\AbsenceType;
 use App\Models\Boat;
 use App\Models\Client;
+use App\Models\DisplayScreen;
 use App\Models\Port;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderType;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
 
 /**
@@ -67,7 +74,7 @@ class DemoDataSeeder extends Seeder
         ]],
     ];
 
-    public function run(CreateWorkOrder $createWorkOrder, ChangeWorkOrderStatus $changeStatus): void
+    public function run(CreateWorkOrder $createWorkOrder, ChangeWorkOrderStatus $changeStatus, AssignTechnicians $assignTechnicians): void
     {
         $clients = [
             ['D-0001', 'Nautic Rentals Mallorca S.L.', 'B07999001', '971 700 101', 'flota@nauticrentals.test', 'Palma', [
@@ -125,6 +132,12 @@ class DemoDataSeeder extends Seeder
             ]);
         }
 
+        DisplayScreen::query()->firstOrCreate(['name' => 'Pantalla del taller'], [
+            'token' => DisplayScreen::newToken(),
+            'default_view' => CalendarView::Week,
+            'idle_seconds' => 120,
+        ]);
+
         if (WorkOrder::query()->exists()) {
             return;
         }
@@ -164,6 +177,40 @@ class DemoDataSeeder extends Seeder
                 $changeStatus->handle($workOrder, $next, $office, $automatic);
             }
         }
+
+        $this->plan($assignTechnicians, $office);
+    }
+
+    /**
+     * A planned week around today: some jobs with technicians and hours, one absence that
+     * blocks planning and one that only warns.
+     */
+    private function plan(AssignTechnicians $assignTechnicians, User $office): void
+    {
+        $technician = fn (string $email): User => User::query()->where('email', $email)->firstOrFail();
+        $job = fn (string $title): WorkOrder => WorkOrder::query()->where('title', $title)->firstOrFail();
+        $monday = CarbonImmutable::today()->startOfWeek(CarbonInterface::MONDAY);
+        $weekdays = fn (int $from, int $to): array => array_values(array_filter(
+            array_map(fn (int $offset) => $monday->addDays($offset), range($from, $to)),
+            fn (CarbonImmutable $day) => ! $day->isWeekend(),
+        ));
+
+        $assignTechnicians->handle($job('Revisión de 500 horas'), [$technician('tecnico@yachtup.test')->id], $weekdays(0, 1), '08:00', '13:00', $office);
+        $assignTechnicians->handle($job('Avería en el cargador de baterías'), [$technician('tecnico@yachtup.test')->id], $weekdays(1, 1), '15:00', '18:00', $office);
+        $assignTechnicians->handle($job('Antifouling de temporada'), [$technician('biel.mas@yachtup.test')->id, $technician('james.walker@yachtup.test')->id], $weekdays(2, 4), null, null, $office);
+        $assignTechnicians->handle($job('Instalación de plotter nuevo'), [$technician('lukas.becker@yachtup.test')->id], $weekdays(0, 0), '09:00', '14:00', $office);
+
+        $vacation = AbsenceType::query()->where('name', 'Vacaciones')->firstOrFail();
+        $training = AbsenceType::query()->where('name', 'Formación')->firstOrFail();
+
+        Absence::query()->firstOrCreate(
+            ['user_id' => $technician('lukas.becker@yachtup.test')->id, 'starts_on' => $monday->addWeek()->toDateString()],
+            ['absence_type_id' => $vacation->id, 'ends_on' => $monday->addWeek()->addDays(4)->toDateString(), 'notes' => 'Vacaciones en Alemania'],
+        );
+        Absence::query()->firstOrCreate(
+            ['user_id' => $technician('biel.mas@yachtup.test')->id, 'starts_on' => $monday->addDays(4)->toDateString()],
+            ['absence_type_id' => $training->id, 'ends_on' => $monday->addDays(4)->toDateString(), 'half_day' => true, 'notes' => 'Curso de electrónica Raymarine'],
+        );
     }
 
     /**
