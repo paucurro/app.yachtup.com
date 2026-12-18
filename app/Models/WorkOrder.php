@@ -6,6 +6,7 @@ use App\Enums\WorkOrderStatus;
 use Carbon\CarbonImmutable;
 use Database\Factories\WorkOrderFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -32,6 +33,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read Boat $boat
  * @property-read WorkOrderType $type
  * @property-read User|null $creator
+ * @property-read Collection<int, WorkOrderAssignment> $assignments
  */
 #[Fillable(['client_id', 'boat_id', 'work_order_type_id', 'title', 'description'])]
 class WorkOrder extends Model
@@ -94,5 +96,21 @@ class WorkOrder extends Model
     public function statusChanges(): HasMany
     {
         return $this->hasMany(WorkOrderStatusChange::class)->latest('id');
+    }
+
+    /**
+     * @return HasMany<WorkOrderAssignment, $this>
+     */
+    public function assignments(): HasMany
+    {
+        return $this->hasMany(WorkOrderAssignment::class)->orderBy('date')->orderBy('starts_at');
+    }
+
+    /**
+     * Technicians can still be planned until the job is finished.
+     */
+    public function canBePlanned(): bool
+    {
+        return in_array($this->status, [WorkOrderStatus::Pending, WorkOrderStatus::Planned, WorkOrderStatus::InProgress], true);
     }
 }

@@ -38,6 +38,14 @@ class WorkOrderPolicy
     }
 
     /**
+     * Technicians are planned by the office while the job is not finished.
+     */
+    public function plan(User $user, WorkOrder $workOrder): bool
+    {
+        return $user->role->canAccessOffice() && $workOrder->canBePlanned();
+    }
+
+    /**
      * Only jobs nobody has started can be deleted; the rest keep their history.
      */
     public function delete(User $user, WorkOrder $workOrder): Response

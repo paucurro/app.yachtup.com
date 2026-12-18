@@ -60,6 +60,14 @@ class User extends Authenticatable implements HasLocalePreference
     }
 
     /**
+     * @return HasMany<WorkOrderAssignment, $this>
+     */
+    public function assignments(): HasMany
+    {
+        return $this->hasMany(WorkOrderAssignment::class);
+    }
+
+    /**
      * @return HasMany<Absence, $this>
      */
     public function absences(): HasMany

@@ -143,6 +143,7 @@ export type WorkOrder = {
     type?: { id: number; name: string; color: string };
     creator?: string | null;
     status_changes?: WorkOrderStatusChange[];
+    assignments?: WorkOrderAssignment[];
 };
 
 export type HolidayScope = 'nacional' | 'autonomico' | 'local';
@@ -187,4 +188,25 @@ export type AbsenceTypeOption = {
     label: string;
     color: string;
     blocks_assignment: boolean;
+};
+
+export type WorkOrderAssignment = {
+    id: number;
+    work_order_id: number;
+    user_id: number;
+    date: string;
+    starts_at: string | null;
+    ends_at: string | null;
+    forced_reason: string | null;
+    forced_by?: string | null;
+    user?: { id: number; name: string; color: string | null };
+    work_order?: { id: number; code: string; title: string };
+};
+
+export type PlanningConflict = {
+    user_id: number | null;
+    date: string;
+    kind: 'absence' | 'holiday' | 'overlap' | 'duplicate';
+    blocking: boolean;
+    message: string;
 };

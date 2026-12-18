@@ -9,6 +9,7 @@ use App\Http\Requests\WorkOrders\SaveWorkOrderRequest;
 use App\Http\Resources\WorkOrderResource;
 use App\Models\Boat;
 use App\Models\Client;
+use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderType;
 use App\Services\GridSort;
@@ -93,16 +94,22 @@ class WorkOrderController extends Controller
         return to_route('work-orders.show', $workOrder);
     }
 
-    public function show(WorkOrder $workOrder): Response
+    public function show(Request $request, WorkOrder $workOrder): Response
     {
         Gate::authorize('view', $workOrder);
 
         return Inertia::render('work-orders/Show', [
             'workOrder' => WorkOrderResource::make($workOrder->load([
                 'client', 'boat.port', 'type', 'creator', 'statusChanges.user',
+                'assignments.user:id,name,color', 'assignments.forcer:id,name',
             ])),
+            'technicians' => fn () => array_values(User::query()->technicians()->active()->orderBy('name')->get(['id', 'name', 'color'])
+                ->map(fn (User $user) => ['value' => $user->id, 'label' => $user->name, 'color' => $user->color])
+                ->all()),
             'can' => [
                 'delete' => Gate::allows('delete', $workOrder),
+                'plan' => Gate::allows('plan', $workOrder),
+                'force' => $request->user()->role->isAdmin(),
             ],
         ]);
     }

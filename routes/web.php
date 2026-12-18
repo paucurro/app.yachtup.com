@@ -12,6 +12,8 @@ use App\Http\Controllers\Office\BoatController;
 use App\Http\Controllers\Office\BoatLookupController;
 use App\Http\Controllers\Office\ClientController;
 use App\Http\Controllers\Office\ClientLookupController;
+use App\Http\Controllers\Office\PlanningCheckController;
+use App\Http\Controllers\Office\WorkOrderAssignmentController;
 use App\Http\Controllers\Office\WorkOrderController;
 use App\Http\Controllers\Office\WorkOrderStatusController;
 use Illuminate\Support\Facades\Route;
@@ -41,6 +43,10 @@ Route::middleware('auth')->group(function () {
             ->parameters(['trabajos' => 'workOrder'])
             ->names('work-orders');
         Route::post('trabajos/{workOrder}/estado', WorkOrderStatusController::class)->name('work-orders.status');
+        Route::post('trabajos/{workOrder}/asignaciones', [WorkOrderAssignmentController::class, 'store'])->name('work-orders.assignments.store');
+        Route::put('asignaciones/{assignment}', [WorkOrderAssignmentController::class, 'update'])->name('assignments.update');
+        Route::delete('asignaciones/{assignment}', [WorkOrderAssignmentController::class, 'destroy'])->name('assignments.destroy');
+        Route::get('planificacion/comprobar', PlanningCheckController::class)->name('planning.check');
         Route::get('clientes/buscar', ClientLookupController::class)->name('clients.lookup');
         Route::resource('clientes', ClientController::class)
             ->parameters(['clientes' => 'client'])

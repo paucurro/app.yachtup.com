@@ -42,6 +42,7 @@ class WorkOrderResource extends JsonResource
                 'color' => $this->type->color,
             ]),
             'creator' => $this->whenLoaded('creator', fn () => $this->creator?->name),
+            'assignments' => WorkOrderAssignmentResource::collection($this->whenLoaded('assignments')),
             'status_changes' => $this->whenLoaded('statusChanges', fn () => $this->statusChanges
                 ->map(fn (WorkOrderStatusChange $change) => [
                     'id' => $change->id,

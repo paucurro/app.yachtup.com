@@ -13,11 +13,13 @@ import { formatDate } from '@/lib/i18n';
 import { show as showBoat } from '@/routes/boats';
 import { show as showClient } from '@/routes/clients';
 import { edit, index, show } from '@/routes/work-orders';
-import type { WorkOrder } from '@/types';
+import type { TechnicianOption, WorkOrder } from '@/types';
+import PlanningSection from './PlanningSection.vue';
 
 const props = defineProps<{
     workOrder: { data: WorkOrder };
-    can: { delete: boolean };
+    technicians: TechnicianOption[];
+    can: { delete: boolean; plan: boolean; force: boolean };
 }>();
 
 const workOrder = computed(() => props.workOrder.data);
@@ -136,8 +138,17 @@ setLayoutProps({
                 </dl>
             </section>
 
+            <PlanningSection
+                class="lg:col-span-2 lg:row-start-2"
+                :work-order-id="workOrder.id"
+                :assignments="workOrder.assignments ?? []"
+                :technicians="technicians"
+                :can-plan="can.plan"
+                :can-force="can.force"
+            />
+
             <section
-                class="grid content-start gap-4 rounded-xl border bg-card p-4 md:p-6"
+                class="grid content-start gap-4 rounded-xl border bg-card p-4 md:p-6 lg:row-span-2"
             >
                 <div class="flex items-center justify-between gap-3">
                     <h2 class="font-semibold">{{ $t('Status') }}</h2>
