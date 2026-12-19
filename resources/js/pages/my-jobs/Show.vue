@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, setLayoutProps } from '@inertiajs/vue3';
 import { ClipboardPen, Clock, MapPin, Users } from '@lucide/vue';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import OpenReportController from '@/actions/App/Http/Controllers/Technician/OpenReportController';
 import PageContainer from '@/components/app/PageContainer.vue';
 import PageHeader from '@/components/app/PageHeader.vue';
@@ -22,6 +22,7 @@ const props = defineProps<{
 const assignment = computed(() => props.assignment.data);
 const workOrder = computed(() => assignment.value.work_order);
 const boat = computed(() => assignment.value.boat);
+const opening = ref(false);
 
 setLayoutProps({
     breadcrumbs: [
@@ -64,13 +65,16 @@ const reportLabel = computed(() => {
             <p class="flex items-start gap-2">
                 <Clock class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                 <span>
-                    <span class="font-medium first-letter:uppercase">{{
-                        formatDay(assignment.date, {
-                            weekday: 'long',
-                            day: 'numeric',
-                            month: 'long',
-                        })
-                    }}</span>
+                    <span
+                        class="inline-block font-medium first-letter:uppercase"
+                        >{{
+                            formatDay(assignment.date, {
+                                weekday: 'long',
+                                day: 'numeric',
+                                month: 'long',
+                            })
+                        }}</span
+                    >
                     <template v-if="assignment.starts_at">
                         · {{ assignment.starts_at
                         }}<template v-if="assignment.ends_at"
@@ -206,6 +210,9 @@ const reportLabel = computed(() => {
                     :href="OpenReportController(assignment.id)"
                     method="post"
                     as="button"
+                    :disabled="opening"
+                    @start="opening = true"
+                    @finish="opening = false"
                 >
                     <ClipboardPen />
                     {{ $t(reportLabel) }}

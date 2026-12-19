@@ -237,6 +237,7 @@ export type WorkOrderAssignment = {
     ends_at: string | null;
     forced_reason: string | null;
     forced_by?: string | null;
+    has_report?: boolean;
     user?: { id: number; name: string; color: string | null };
     work_order?: {
         id: number;

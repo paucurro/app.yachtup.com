@@ -4,6 +4,7 @@ namespace App\Actions\Attachments;
 
 use App\Models\Attachment;
 use App\Models\User;
+use App\Services\UploadStorage;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
@@ -23,11 +24,11 @@ class StoreAttachments
 
         foreach ($files as $file) {
             $extension = strtolower($file->getClientOriginalExtension() ?: ($file->extension() ?? 'bin'));
-            $path = $file->storeAs($folder, Str::uuid().'.'.$extension, 'local');
+            $path = UploadStorage::put($file, $folder, Str::uuid().'.'.$extension);
 
             $attachment = new Attachment([
                 'disk' => 'local',
-                'path' => (string) $path,
+                'path' => $path,
                 'name' => Str::limit($file->getClientOriginalName(), 250, ''),
                 'mime_type' => $file->getMimeType() ?? 'application/octet-stream',
                 'size' => (int) $file->getSize(),

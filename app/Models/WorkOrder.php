@@ -56,6 +56,12 @@ class WorkOrder extends Model
         'status' => 'pendiente',
     ];
 
+    protected static function booted(): void
+    {
+        // Attachments are polymorphic (no foreign key): delete them one by one so their files go too.
+        static::deleting(fn (WorkOrder $workOrder) => $workOrder->attachments()->get()->each->delete());
+    }
+
     /**
      * @return array<string, string>
      */

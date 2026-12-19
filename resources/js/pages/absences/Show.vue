@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, setLayoutProps } from '@inertiajs/vue3';
-import { CalendarCheck, CalendarClock, X } from '@lucide/vue';
+import { CalendarCheck, CalendarClock, ClipboardCheck, X } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import WorkOrderAssignmentController from '@/actions/App/Http/Controllers/Office/WorkOrderAssignmentController';
 import ConfirmAction from '@/components/app/ConfirmAction.vue';
@@ -103,7 +103,7 @@ const hours = (assignment: WorkOrderAssignment) =>
                     class="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4"
                 >
                     <div class="grid min-w-0 flex-1 gap-0.5">
-                        <p class="text-sm font-medium capitalize">
+                        <p class="text-sm font-medium first-letter:uppercase">
                             {{ formatDay(assignment.date) }}
                             <span class="font-normal text-muted-foreground"
                                 >· {{ hours(assignment) }}</span
@@ -124,7 +124,18 @@ const hours = (assignment: WorkOrderAssignment) =>
                             {{ assignment.work_order.boat }}
                         </p>
                     </div>
-                    <div class="flex gap-2">
+                    <p
+                        v-if="assignment.has_report"
+                        class="flex items-center gap-2 text-sm text-muted-foreground"
+                    >
+                        <ClipboardCheck class="size-4" />
+                        {{
+                            $t(
+                                'It has a report, so it can no longer be moved or removed.',
+                            )
+                        }}
+                    </p>
+                    <div v-else class="flex gap-2">
                         <Button variant="outline" @click="openMove(assignment)">
                             <CalendarClock />
                             {{ $t('Reassign or postpone') }}

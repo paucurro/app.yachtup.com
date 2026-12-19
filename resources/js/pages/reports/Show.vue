@@ -68,14 +68,21 @@ const props = defineProps<{
     vehicles: Option<number>[];
 }>();
 
-const { report, busy, errors, send, pending, online, queuedContent } =
-    useReport(() => props.report.data, {
-        type: (type) =>
-            props.entryTypes.find((option) => option.value === type)?.label ??
-            type,
-        vehicle: (id) =>
-            props.vehicles.find((option) => option.value === id)?.label ?? null,
-    });
+const {
+    report,
+    busy,
+    errors,
+    send,
+    flushQueue,
+    pending,
+    online,
+    queuedContent,
+} = useReport(() => props.report.data, {
+    type: (type) =>
+        props.entryTypes.find((option) => option.value === type)?.label ?? type,
+    vehicle: (id) =>
+        props.vehicles.find((option) => option.value === id)?.label ?? null,
+});
 const canEdit = computed(() => report.value.can.update);
 const isReportDay = computed(() => report.value.date === todayInMadrid());
 
@@ -201,8 +208,32 @@ const isFreeTextMode = computed(
 /* Sending and signing */
 const signOpen = ref(false);
 
+/** Sending and signing check what the server has: everything must be there first. */
+async function everythingSaved(): Promise<boolean> {
+    if (!(await autosave.flush())) {
+        toast.error(
+            Object.values(errors.value)[0] ??
+                trans('Could not save the changes.'),
+        );
+
+        return false;
+    }
+
+    if (!(await flushQueue())) {
+        toast.error(
+            trans('Wait until the changes made without coverage are sent.'),
+        );
+
+        return false;
+    }
+
+    return true;
+}
+
 async function submitReport() {
-    await autosave.flush();
+    if (!(await everythingSaved())) {
+        return;
+    }
 
     if (await send(ReportStatusController.submit(report.value.id))) {
         toast.success(trans('Report sent to the office.'));
@@ -210,7 +241,10 @@ async function submitReport() {
 }
 
 async function openSignature() {
-    await autosave.flush();
+    if (!(await everythingSaved())) {
+        return;
+    }
+
     errors.value = {};
     signOpen.value = true;
 }
@@ -426,7 +460,7 @@ setLayoutProps({
                 :label="
                     isFreeTextMode
                         ? $t('Description of the work')
-                        : $t('Remarks')
+                        : $t('Additional notes')
                 "
                 for="report-free-text"
                 :error="errors.free_text"
@@ -536,7 +570,7 @@ setLayoutProps({
                 variant="outline"
                 size="lg"
                 class="flex-1 sm:flex-none"
-                :disabled="busy"
+                :disabled="busy || !online"
                 @click="submitReport"
             >
                 <Spinner v-if="busy && !signOpen" />
@@ -547,7 +581,7 @@ setLayoutProps({
                 v-if="report.can.sign"
                 size="lg"
                 class="flex-1 sm:flex-none"
-                :disabled="busy"
+                :disabled="busy || !online"
                 @click="openSignature"
             >
                 <PenLine />

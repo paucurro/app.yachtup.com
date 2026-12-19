@@ -30,7 +30,8 @@ export function useReport(source: () => Report, labels: Labels) {
     const reportId = source().id;
     const queue = ref<QueuedCall[]>(reportQueue.load(reportId));
     const pending = computed(() => queue.value.length);
-    let flushing = false;
+    let flushing: Promise<boolean> | null = null;
+    let warnedSession = false;
 
     function withQueue(base: Report): Report {
         return queue.value.reduce((report, call) => {
@@ -74,31 +75,58 @@ export function useReport(source: () => Report, labels: Labels) {
         reportQueue.save(reportId, queue.value);
     }
 
-    /** Sends what was kept without coverage, in order. Stops at the first network error. */
-    async function flushQueue(): Promise<void> {
-        if (flushing || queue.value.length === 0) {
-            return;
+    /**
+     * Sends what was kept without coverage, in order. A change leaves the queue only when
+     * the server took it or turned it down for good (validation, permission, gone); on an
+     * expired session, a server error or no connection it stays and is tried again later.
+     * True when the queue is empty.
+     */
+    async function flushQueue(): Promise<boolean> {
+        if (queue.value.length === 0) {
+            return true;
         }
 
-        flushing = true;
+        if (flushing) {
+            return flushing;
+        }
 
-        try {
-            let next: QueuedCall | undefined;
+        const run = (async () => {
             let sent = 0;
 
-            while ((next = reportQueue.load(reportId)[0])) {
-                const call = next;
-                const result = await jsonRequest<{ data: Report }>(
-                    call,
-                    call.body,
-                );
+            try {
+                let next: QueuedCall | undefined;
 
-                forget(call.id);
+                while ((next = reportQueue.load(reportId)[0])) {
+                    const call = next;
+                    const result = await jsonRequest<{ data: Report }>(
+                        call,
+                        call.body,
+                    );
 
-                if (result.ok) {
-                    report.value = withQueue(result.data.data);
-                    sent++;
-                } else {
+                    if (result.ok) {
+                        forget(call.id);
+                        report.value = withQueue(result.data.data);
+                        sent++;
+                        continue;
+                    }
+
+                    if (![403, 404, 422].includes(result.status)) {
+                        if (
+                            [401, 419].includes(result.status) &&
+                            !warnedSession
+                        ) {
+                            warnedSession = true;
+                            toast.error(
+                                trans(
+                                    'Log in again to send the changes made without coverage.',
+                                ),
+                            );
+                        }
+
+                        break;
+                    }
+
+                    forget(call.id);
                     toast.error(
                         trans(
                             'A change made without coverage was not saved: :reason',
@@ -111,16 +139,21 @@ export function useReport(source: () => Report, labels: Labels) {
                         ),
                     );
                 }
+            } catch {
+                // Still no coverage: try again later.
             }
 
             if (sent > 0) {
                 toast.success(trans('Changes made without coverage sent.'));
             }
-        } catch {
-            // Still no coverage: try again later.
-        } finally {
-            flushing = false;
-        }
+
+            return queue.value.length === 0;
+        })();
+
+        flushing = run;
+        void run.finally(() => (flushing = null));
+
+        return run;
     }
 
     watch(online, (isOnline) => isOnline && void flushQueue());
@@ -186,5 +219,14 @@ export function useReport(source: () => Report, labels: Labels) {
     const queuedContent =
         queue.value.findLast((call) => call.kind === 'content')?.body ?? null;
 
-    return { report, busy, errors, send, pending, online, queuedContent };
+    return {
+        report,
+        busy,
+        errors,
+        send,
+        flushQueue,
+        pending,
+        online,
+        queuedContent,
+    };
 }

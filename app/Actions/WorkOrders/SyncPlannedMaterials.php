@@ -2,13 +2,16 @@
 
 namespace App\Actions\WorkOrders;
 
+use App\Enums\MaterialOrigin;
+use App\Models\ReportMaterial;
 use App\Models\WorkOrder;
 
 class SyncPlannedMaterials
 {
     /**
      * Save the planned materials as listed: rows keep their id (so reports keep the link),
-     * new rows are added and missing ones removed.
+     * new rows are added and missing ones removed. A removed row that a report used stays
+     * in that report as a new material.
      *
      * @param  list<array{id?: int|null, quantity: float|int|string, description: string}>  $materials
      */
@@ -30,6 +33,13 @@ class SyncPlannedMaterials
                 : $workOrder->materials()->create($attributes)->id;
         }
 
-        $workOrder->materials()->whereNotIn('id', $kept)->delete();
+        $removed = $workOrder->materials()->whereNotIn('id', $kept)->pluck('id');
+
+        // Reports that already used a removed material keep it, as a material of their own.
+        ReportMaterial::query()
+            ->whereIn('work_order_material_id', $removed)
+            ->update(['origin' => MaterialOrigin::New->value, 'work_order_material_id' => null]);
+
+        $workOrder->materials()->whereKey($removed)->delete();
     }
 }

@@ -3,6 +3,7 @@
 use App\Enums\WorkOrderStatus;
 use App\Models\Absence;
 use App\Models\AbsenceType;
+use App\Models\Report;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderAssignment;
@@ -151,4 +152,19 @@ test('an absence over planned jobs leads to them so they can be moved', function
     $this->actingAs($this->office)
         ->get(route('absences.index'))
         ->assertInertia(fn (Assert $page) => $page->where('absences.data.0.affected_count', 1));
+});
+
+test('a day with a report is shown as fixed among the affected jobs', function () {
+    $assignment = WorkOrderAssignment::factory()->for($this->technician)->on('2027-08-03')->create();
+    Report::factory()->forAssignment($assignment)->create();
+    $absence = Absence::factory()->for($this->technician)->for($this->type, 'type')
+        ->create(['starts_on' => '2027-08-03', 'ends_on' => '2027-08-07']);
+
+    $this->actingAs($this->office)
+        ->get(route('absences.show', $absence))
+        ->assertInertia(fn (Assert $page) => $page->where('affected.data.0.has_report', true));
+
+    $this->actingAs($this->office)
+        ->get(route('work-orders.show', $assignment->workOrder))
+        ->assertInertia(fn (Assert $page) => $page->where('workOrder.data.assignments.0.has_report', true));
 });

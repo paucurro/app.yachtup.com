@@ -44,6 +44,11 @@ export async function jsonRequest<T>(
 
     const payload = await response.json().catch(() => null);
 
+    // A Wi-Fi login page (captive portal) answers 200 with HTML: that is no connection.
+    if (payload === null || typeof payload !== 'object') {
+        throw new TypeError(`No JSON answer (${response.status})`);
+    }
+
     if (response.ok) {
         return { ok: true, status: response.status, data: payload as T };
     }

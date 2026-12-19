@@ -57,6 +57,25 @@ test('the phone can send the moment the button was pressed while it was offline'
         ->assertJsonValidationErrors(['type' => 'El tramo en marcha empezó más tarde.']);
 });
 
+test('a press sent late can not land on a slot already closed, and a bad moment is refused', function () {
+    Carbon::setTestNow('2027-03-10 12:00');
+    ReportTimeEntry::factory()->for($this->report)->between('2027-03-10 10:00', '2027-03-10 11:00')->create();
+
+    $this->actingAs($this->technician)
+        ->postJson(route('reports.time-entries.start', $this->report), ['type' => 'trabajo_in_situ', 'at' => '2027-03-10T10:30:00+01:00'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['type' => 'Se solapa con otro tramo (Trabajo in situ, 10:00–11:00).']);
+
+    $this->actingAs($this->technician)
+        ->postJson(route('reports.time-entries.start', $this->report), ['type' => 'trabajo_in_situ', 'at' => '2027-03-10T11:00:00+01:00'])
+        ->assertOk();
+
+    $this->actingAs($this->technician)
+        ->postJson(route('reports.time-entries.stop', $this->report), ['at' => 'ayer'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('at');
+});
+
 test('travel needs the vehicle and whether the technician drives', function () {
     $this->actingAs($this->technician)
         ->postJson(route('reports.time-entries.start', $this->report), ['type' => 'desplazamiento'])

@@ -25,6 +25,8 @@ class WorkOrderAssignmentResource extends JsonResource
             'ends_at' => $this->endTime(),
             'forced_reason' => $this->forced_reason,
             'forced_by' => $this->whenLoaded('forcer', fn () => $this->forcer?->name),
+            // A day with a report is fixed: it can no longer be moved or removed.
+            'has_report' => $this->whenLoaded('report', fn () => $this->report !== null),
             'user' => $this->whenLoaded('user', fn () => [
                 'id' => $this->user->id,
                 'name' => $this->user->name,

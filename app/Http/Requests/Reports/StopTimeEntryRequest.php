@@ -24,6 +24,10 @@ class StopTimeEntryRequest extends ReportRequest
     {
         return [
             function (Validator $validator) {
+                if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
                 $open = $this->report()->openEntry();
 
                 if (! $open) {

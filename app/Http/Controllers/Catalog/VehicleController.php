@@ -55,7 +55,14 @@ class VehicleController extends Controller
 
     public function destroy(Vehicle $vehicle): RedirectResponse
     {
-        Gate::authorize('delete', $vehicle);
+        $response = Gate::inspect('delete', $vehicle);
+
+        if ($response->denied()) {
+            abort_if($response->message() === null, 403);
+            $this->toast((string) $response->message(), 'error');
+
+            return back();
+        }
 
         $vehicle->delete();
 

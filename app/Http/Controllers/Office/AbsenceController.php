@@ -93,7 +93,7 @@ class AbsenceController extends Controller
         return Inertia::render('absences/Show', [
             'absence' => AbsenceResource::make($absence->load(['user:id,name,color', 'type'])),
             'affected' => WorkOrderAssignmentResource::collection($absence->affectedAssignments()
-                ->with(['workOrder:id,code,title,boat_id', 'workOrder.boat:id,name', 'user:id,name,color'])
+                ->with(['workOrder:id,code,title,boat_id', 'workOrder.boat:id,name', 'user:id,name,color', 'report:id,work_order_assignment_id'])
                 ->orderBy('date')
                 ->orderBy('starts_at')
                 ->get()),

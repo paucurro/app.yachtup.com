@@ -26,6 +26,14 @@ class OpenReport
         }
 
         return DB::transaction(function () use ($assignment, $user) {
+            // A double tap sends two requests: the second waits here and finds the report.
+            WorkOrderAssignment::query()->whereKey($assignment->id)->lockForUpdate()->first();
+            $existing = Report::query()->where('work_order_assignment_id', $assignment->id)->first();
+
+            if ($existing) {
+                return $existing;
+            }
+
             $report = new Report;
             $report->forceFill([
                 'work_order_assignment_id' => $assignment->id,

@@ -39,18 +39,26 @@ const isEmpty = ref(true);
 const localError = ref<string | null>(null);
 let pad: SignaturePad | null = null;
 
-/** Match the canvas to its size on screen, so lines are sharp and not offset. */
+/**
+ * Match the canvas to its size on screen, so lines are sharp and not offset. The phone
+ * keyboard also resizes the window: only a new width redraws, and the strokes are kept.
+ */
+let drawnWidth = 0;
+
 function resize() {
-    if (!canvas.value || !pad) {
+    if (!canvas.value || !pad || canvas.value.offsetWidth === drawnWidth) {
         return;
     }
 
+    const strokes = pad.toData();
     const ratio = Math.max(window.devicePixelRatio || 1, 1);
+    drawnWidth = canvas.value.offsetWidth;
     canvas.value.width = canvas.value.offsetWidth * ratio;
     canvas.value.height = canvas.value.offsetHeight * ratio;
     canvas.value.getContext('2d')?.scale(ratio, ratio);
     pad.clear();
-    isEmpty.value = true;
+    pad.fromData(strokes);
+    isEmpty.value = pad.isEmpty();
 }
 
 watch(open, async (isOpen) => {
@@ -70,6 +78,7 @@ watch(open, async (isOpen) => {
     await nextTick();
 
     if (canvas.value) {
+        drawnWidth = 0;
         pad = new SignaturePad(canvas.value, {
             backgroundColor: 'rgb(255, 255, 255)',
             penColor: 'rgb(15, 23, 42)',

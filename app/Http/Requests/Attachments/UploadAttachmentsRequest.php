@@ -19,7 +19,7 @@ abstract class UploadAttachmentsRequest extends FormRequest
     {
         return [
             'files' => ['required', 'array', 'min:1', 'max:20'],
-            'files.*' => ['file', 'max:'.Attachment::MAX_KILOBYTES, 'extensions:'.implode(',', Attachment::EXTENSIONS)],
+            'files.*' => ['file', 'max:'.Attachment::MAX_KILOBYTES, 'extensions:'.implode(',', Attachment::EXTENSIONS), 'mimetypes:'.implode(',', Attachment::MIME_TYPES)],
         ];
     }
 
@@ -31,6 +31,7 @@ abstract class UploadAttachmentsRequest extends FormRequest
         return [
             'files.*.max' => __('Each file can be 20 MB at most.'),
             'files.*.extensions' => __('Only photos and PDF files can be attached.'),
+            'files.*.mimetypes' => __('Only photos and PDF files can be attached.'),
         ];
     }
 

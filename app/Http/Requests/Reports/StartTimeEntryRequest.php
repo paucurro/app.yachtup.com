@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Reports;
 
 use App\Enums\TimeEntryType;
+use Carbon\CarbonImmutable;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
@@ -47,6 +48,19 @@ class StartTimeEntryRequest extends ReportRequest
 
                 if ($open && $moment->lt($open->started_at)) {
                     $validator->errors()->add('type', __('The running slot started later than that.'));
+
+                    return;
+                }
+
+                // A press sent late (kept on the phone without coverage) can not land on a closed slot.
+                $overlap = $report->overlappingEntry($moment, CarbonImmutable::now(), $open?->id);
+
+                if ($overlap) {
+                    $validator->errors()->add('type', __('It overlaps another slot (:type, :from–:to).', [
+                        'type' => $overlap->type->label(),
+                        'from' => $overlap->started_at->format('H:i'),
+                        'to' => $overlap->ended_at?->format('H:i') ?? __('running'),
+                    ]));
                 }
             },
         ];

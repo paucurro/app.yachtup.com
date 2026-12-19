@@ -1,7 +1,9 @@
 <?php
 
+use App\Enums\MaterialOrigin;
 use App\Models\Attachment;
 use App\Models\Boat;
+use App\Models\Report;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderAssignment;
@@ -58,6 +60,24 @@ test('planned materials are saved in order and keep their id when edited', funct
         ->and($workOrder->materials()->whereKey($filter->id)->exists())->toBeFalse();
 });
 
+test('a planned material removed from the job stays in the reports that used it', function () {
+    $workOrder = WorkOrder::factory()->create();
+    $filter = $workOrder->materials()->create(['position' => 0, 'quantity' => 1, 'description' => 'Filtro de aceite']);
+    $report = Report::factory()->forAssignment(WorkOrderAssignment::factory()->for($workOrder)->create())->create();
+    $line = $report->materials()->create([
+        'work_order_material_id' => $filter->id, 'origin' => 'previsto', 'quantity' => 2, 'description' => 'Filtro de aceite', 'position' => 0,
+    ]);
+
+    $this->actingAs($this->office)->put(route('work-orders.update', $workOrder), jobWithMaterials($workOrder, []))
+        ->assertSessionHasNoErrors();
+
+    expect($line->fresh())
+        ->origin->toBe(MaterialOrigin::New)
+        ->work_order_material_id->toBeNull()
+        ->description->toBe('Filtro de aceite')
+        ->and($workOrder->materials()->count())->toBe(0);
+});
+
 test('planned materials are limited to ten lines with a quantity and a description', function () {
     $boat = Boat::factory()->create();
     $eleven = array_fill(0, 11, ['quantity' => 1, 'description' => 'Junta']);
@@ -111,6 +131,28 @@ test('only photos and PDFs up to 20 MB can be attached', function () {
     expect(Attachment::query()->count())->toBe(0);
 });
 
+test('a file is judged by its content, not its name, and only photos and PDFs open in the browser', function () {
+    $workOrder = WorkOrder::factory()->create();
+    $html = tempnam(sys_get_temp_dir(), 'att');
+    file_put_contents($html, '<html><body><script>alert(document.cookie)</script></body></html>');
+
+    $this->actingAs($this->office)->post(route('work-orders.attachments.store', $workOrder), [
+        'files' => [new UploadedFile($html, 'foto.jpg', null, null, true)],
+    ])->assertSessionHasErrors(['files.0' => 'Solo se pueden adjuntar fotos y archivos PDF.']);
+
+    // A file stored before this check is sent as a download, never rendered.
+    Storage::disk('local')->put('attachments/old.html', '<script>alert(1)</script>');
+    $old = $workOrder->attachments()->create([
+        'disk' => 'local', 'path' => 'attachments/old.html', 'name' => 'foto.jpg', 'mime_type' => 'text/html', 'size' => 25,
+    ]);
+
+    $this->actingAs($this->office)->get(route('attachments.show', $old))
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/octet-stream')
+        ->assertHeader('X-Content-Type-Options', 'nosniff')
+        ->assertDownload('foto.jpg');
+});
+
 test('job files are seen by the office and the technicians planned on the job only', function () {
     $workOrder = WorkOrder::factory()->create();
     $planned = User::factory()->technician()->create();
@@ -145,4 +187,17 @@ test('deleting a job file removes it from the disk', function () {
 
     expect(Attachment::query()->count())->toBe(0);
     Storage::disk('local')->assertMissing($attachment->path);
+});
+
+test('deleting a job deletes its files too', function () {
+    $workOrder = WorkOrder::factory()->create();
+    $this->actingAs($this->office)->post(route('work-orders.attachments.store', $workOrder), [
+        'files' => [UploadedFile::fake()->image('casco.jpg')],
+    ]);
+    $path = Attachment::query()->sole()->path;
+
+    $this->actingAs($this->office)->delete(route('work-orders.destroy', $workOrder))->assertRedirect();
+
+    expect(Attachment::query()->count())->toBe(0);
+    Storage::disk('local')->assertMissing($path);
 });

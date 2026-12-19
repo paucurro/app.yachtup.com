@@ -7,6 +7,9 @@ export type AutosaveState = 'saved' | 'pending' | 'saving' | 'error';
 /**
  * Saves a form a moment after the last change, and right away when the page is
  * hidden or left (phones close apps without warning).
+ *
+ * Every change bumps a version; a save only counts for the version it sent, so a
+ * change made while a save is running is saved right after it.
  */
 export function useAutosave(
     source: WatchSource,
@@ -18,40 +21,46 @@ export function useAutosave(
 ) {
     const state = ref<AutosaveState>('saved');
     const savedAt = ref<Date | null>(null);
-    let running: Promise<void> | null = null;
-    let again = false;
+    let version = 0;
+    let savedVersion = 0;
+    let running: Promise<boolean> | null = null;
 
-    async function flush(): Promise<void> {
-        if (state.value !== 'pending' && state.value !== 'error') {
-            return running ?? undefined;
+    /** Saves until nothing is left. True when every change is saved. */
+    async function flush(): Promise<boolean> {
+        for (;;) {
+            if (running) {
+                await running;
+                continue;
+            }
+
+            if (version === savedVersion) {
+                return true;
+            }
+
+            const sending = version;
+            state.value = 'saving';
+            running = save()
+                .catch(() => false)
+                .then((ok) => {
+                    if (ok) {
+                        savedVersion = Math.max(savedVersion, sending);
+                        savedAt.value = new Date();
+                    }
+
+                    state.value = !ok
+                        ? 'error'
+                        : version === savedVersion
+                          ? 'saved'
+                          : 'pending';
+
+                    return ok;
+                })
+                .finally(() => (running = null));
+
+            if (!(await running)) {
+                return false;
+            }
         }
-
-        if (running) {
-            again = true;
-
-            return running;
-        }
-
-        state.value = 'saving';
-        running = save()
-            .then((ok) => {
-                state.value = ok ? 'saved' : 'error';
-
-                if (ok) {
-                    savedAt.value = new Date();
-                }
-            })
-            .finally(() => {
-                running = null;
-
-                if (again) {
-                    again = false;
-                    state.value = 'pending';
-                    void flush();
-                }
-            });
-
-        return running;
     }
 
     const debounced = useDebounceFn(flush, delay);
@@ -63,7 +72,12 @@ export function useAutosave(
                 return;
             }
 
-            state.value = 'pending';
+            version++;
+
+            if (!running) {
+                state.value = 'pending';
+            }
+
             void debounced();
         },
         { deep: true },

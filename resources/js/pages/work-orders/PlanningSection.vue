@@ -2,6 +2,7 @@
 import {
     CalendarPlus,
     CalendarRange,
+    ClipboardCheck,
     Pencil,
     ShieldAlert,
     X,
@@ -97,7 +98,7 @@ function openMove(assignment: WorkOrderAssignment) {
                     day.date < today && 'opacity-75',
                 ]"
             >
-                <p class="text-sm font-medium capitalize">
+                <p class="text-sm font-medium first-letter:uppercase">
                     {{ formatDay(day.date) }}
                     <span
                         v-if="day.date === today"
@@ -145,7 +146,24 @@ function openMove(assignment: WorkOrderAssignment) {
                                 }}
                             </title>
                         </ShieldAlert>
-                        <template v-if="canPlan">
+                        <ClipboardCheck
+                            v-if="assignment.has_report"
+                            class="mr-2 size-4 text-muted-foreground"
+                            :aria-label="
+                                $t(
+                                    'It has a report, so it can no longer be moved or removed.',
+                                )
+                            "
+                        >
+                            <title>
+                                {{
+                                    $t(
+                                        'It has a report, so it can no longer be moved or removed.',
+                                    )
+                                }}
+                            </title>
+                        </ClipboardCheck>
+                        <template v-else-if="canPlan">
                             <Button
                                 variant="ghost"
                                 size="icon"

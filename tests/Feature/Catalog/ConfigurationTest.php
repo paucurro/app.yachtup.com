@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\AbsenceType;
+use App\Models\ReportTimeEntry;
 use App\Models\User;
 use App\Models\Vehicle;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -88,4 +89,15 @@ test('an absence type can be updated and deleted', function () {
     $this->actingAs($admin)->delete(route('absence-types.destroy', $type))->assertRedirect();
 
     expect(AbsenceType::query()->count())->toBe(0);
+});
+
+test('a vehicle used in a travel slot can not be deleted', function () {
+    $vehicle = Vehicle::factory()->create();
+    ReportTimeEntry::factory()->create(['type' => 'desplazamiento', 'vehicle_id' => $vehicle->id, 'is_driver' => true]);
+
+    $this->actingAs(User::factory()->admin()->create())
+        ->delete(route('vehicles.destroy', $vehicle))
+        ->assertInertiaFlash('toast.message', 'Este vehículo se usa en tramos de partes y no se puede eliminar.');
+
+    expect($vehicle->fresh())->not->toBeNull();
 });

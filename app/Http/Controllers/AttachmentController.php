@@ -19,10 +19,13 @@ class AttachmentController extends Controller
 
         abort_unless(Storage::disk($attachment->disk)->exists($attachment->path), 404);
 
+        $opensInBrowser = $attachment->opensInBrowser();
+
         return Storage::disk($attachment->disk)->response($attachment->path, $attachment->name, [
-            'Content-Type' => $attachment->mime_type,
+            'Content-Type' => $opensInBrowser ? $attachment->mime_type : 'application/octet-stream',
+            'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, max-age=86400',
-        ], 'inline');
+        ], $opensInBrowser ? 'inline' : 'attachment');
     }
 
     public function destroy(Attachment $attachment): RedirectResponse

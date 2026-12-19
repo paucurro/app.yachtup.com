@@ -38,6 +38,16 @@ class Attachment extends Model
      */
     public const EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'pdf'];
 
+    /**
+     * Content types accepted, as read from the file itself (the name can lie). They are
+     * also the only ones the app shows in the browser; anything else is downloaded.
+     */
+    public const MIME_TYPES = [
+        'image/jpeg', 'image/png', 'image/webp',
+        'image/heic', 'image/heif', 'image/heic-sequence', 'image/heif-sequence',
+        'application/pdf',
+    ];
+
     protected static function booted(): void
     {
         // The file goes with its record.
@@ -63,5 +73,13 @@ class Attachment extends Model
     public function isImage(): bool
     {
         return str_starts_with($this->mime_type, 'image/');
+    }
+
+    /**
+     * Whether the browser may open it in place: only photos and PDFs, never HTML or scripts.
+     */
+    public function opensInBrowser(): bool
+    {
+        return in_array($this->mime_type, self::MIME_TYPES, true);
     }
 }

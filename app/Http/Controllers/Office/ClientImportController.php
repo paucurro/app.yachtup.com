@@ -8,6 +8,7 @@ use App\Http\Requests\ClientImports\RunClientImportRequest;
 use App\Http\Requests\ClientImports\UploadClientImportRequest;
 use App\Models\Client;
 use App\Services\Factusol\ClientSpreadsheet;
+use App\Services\UploadStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -38,9 +39,9 @@ class ClientImportController extends Controller
     public function store(UploadClientImportRequest $request): RedirectResponse
     {
         $token = (string) Str::uuid();
-        $path = $request->file('file')->storeAs(self::DIRECTORY, "{$token}.xlsx", 'local');
+        $path = UploadStorage::put($request->upload(), self::DIRECTORY, "{$token}.xlsx");
 
-        if ($path === false || (new ClientSpreadsheet(Storage::disk('local')->path($path)))->header() === null) {
+        if ((new ClientSpreadsheet(Storage::disk('local')->path($path)))->header() === null) {
             Storage::disk('local')->delete(self::DIRECTORY."/{$token}.xlsx");
 
             throw ValidationException::withMessages([
