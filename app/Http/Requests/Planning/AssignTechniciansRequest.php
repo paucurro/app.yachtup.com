@@ -33,10 +33,13 @@ class AssignTechniciansRequest extends PlanningRequest
                 'date_format:Y-m-d',
                 'after_or_equal:from',
                 function (string $attribute, mixed $value, Closure $fail): void {
-                    $from = CarbonImmutable::createFromFormat('Y-m-d', (string) $this->input('from'));
-                    $to = CarbonImmutable::createFromFormat('Y-m-d', (string) $value);
+                    $from = (string) $this->input('from');
 
-                    if ($from && $to && $from->diffInDays($to) >= self::MAX_DAYS) {
+                    if (! CarbonImmutable::canBeCreatedFromFormat($from, 'Y-m-d') || ! CarbonImmutable::canBeCreatedFromFormat((string) $value, 'Y-m-d')) {
+                        return;
+                    }
+
+                    if (CarbonImmutable::parse($from)->diffInDays(CarbonImmutable::parse((string) $value)) >= self::MAX_DAYS) {
                         $fail(__('Plan at most :count days at a time.', ['count' => self::MAX_DAYS]));
                     }
                 },
@@ -66,20 +69,29 @@ class AssignTechniciansRequest extends PlanningRequest
 
     /**
      * Every day from "from" to "to", skipping Saturdays and Sundays when asked to.
+     * A single day is always planned, even on a weekend: it was chosen on purpose.
      *
      * @return list<CarbonImmutable>
      */
     public function dates(): array
     {
-        $period = CarbonPeriodImmutable::create(
+        return self::days(
             CarbonImmutable::parse($this->string('from')->toString()),
             CarbonImmutable::parse($this->string('to')->toString()),
+            $this->boolean('weekdays_only'),
         );
+    }
 
+    /**
+     * @return list<CarbonImmutable>
+     */
+    public static function days(CarbonImmutable $from, CarbonImmutable $to, bool $weekdaysOnly): array
+    {
+        $skipWeekends = $weekdaysOnly && ! $from->isSameDay($to);
         $dates = [];
 
-        foreach ($period as $day) {
-            if (! $this->boolean('weekdays_only') || ! $day->isWeekend()) {
+        foreach (CarbonPeriodImmutable::create($from, $to) as $day) {
+            if (! $skipWeekends || ! $day->isWeekend()) {
                 $dates[] = $day;
             }
         }

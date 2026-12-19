@@ -99,3 +99,14 @@ test('every app interface string has spanish and german translations', function 
 
     expect(array_keys($german))->toEqualCanonicalizing(array_keys($spanish));
 });
+
+test('the app strings win over the laravel-lang ones with the same key', function () {
+    expect(__('Start', [], 'es'))->toBe('Inicio')
+        ->and(__('Stop', [], 'es'))->toBe('Parar')
+        ->and(__('Open', [], 'de'))->toBe('Öffnen')
+        // Framework-only strings still come from laravel-lang.
+        ->and(__('Log in', [], 'es'))->toBe('Iniciar sesión');
+
+    $this->get(route('login'))
+        ->assertInertia(fn (Assert $page) => $page->where('translations.Start', 'Inicio'));
+});

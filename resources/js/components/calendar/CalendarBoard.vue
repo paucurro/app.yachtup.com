@@ -34,7 +34,7 @@ const gridStyle = computed(() => {
         view.value === 'day'
             ? 'minmax(16rem, 1fr)'
             : view.value === 'week'
-              ? 'minmax(9rem, 1fr)'
+              ? 'minmax(8rem, 1fr)'
               : view.value === '2weeks'
                 ? 'minmax(6.5rem, 1fr)'
                 : 'minmax(3.25rem, 1fr)';
@@ -92,7 +92,7 @@ const columnClass = (day: BoardDay) =>
             :aria-label="$t('Calendar')"
             tabindex="0"
         >
-            <div class="grid min-w-max" :style="gridStyle" role="table">
+            <div class="grid min-w-fit" :style="gridStyle" role="table">
                 <div role="row" class="contents">
                     <div
                         role="columnheader"
@@ -115,7 +115,7 @@ const columnClass = (day: BoardDay) =>
                         <span
                             :class="
                                 cn(
-                                    'block font-semibold capitalize',
+                                    'block font-semibold first-letter:uppercase',
                                     large ? 'text-lg' : 'text-sm',
                                 )
                             "

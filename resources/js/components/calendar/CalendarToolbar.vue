@@ -113,7 +113,10 @@ const showsToday = computed(
 
         <h2
             :class="
-                cn('font-semibold capitalize', large ? 'text-2xl' : 'text-lg')
+                cn(
+                    'font-semibold first-letter:uppercase',
+                    large ? 'text-2xl' : 'text-lg',
+                )
             "
             aria-live="polite"
         >

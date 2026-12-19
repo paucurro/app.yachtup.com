@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Office;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Planning\AssignTechniciansRequest;
 use App\Models\WorkOrder;
 use App\Services\PlanningConflicts;
 use Carbon\CarbonImmutable;
-use Carbon\CarbonPeriodImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -40,13 +40,7 @@ class PlanningCheckController extends Controller
             return response()->json(['days' => 0, 'conflicts' => []]);
         }
 
-        $dates = [];
-
-        foreach (CarbonPeriodImmutable::create($from, $to) as $day) {
-            if (! $request->boolean('weekdays_only') || ! $day->isWeekend()) {
-                $dates[] = $day;
-            }
-        }
+        $dates = AssignTechniciansRequest::days($from, $to, $request->boolean('weekdays_only'));
 
         $userIds = array_values(array_unique(array_map('intval', $validated['user_ids'] ?? [])));
 

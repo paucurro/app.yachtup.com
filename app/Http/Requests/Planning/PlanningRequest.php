@@ -93,6 +93,12 @@ abstract class PlanningRequest extends FormRequest
                     return;
                 }
 
+                if ($this->dates() === []) {
+                    $validator->errors()->add('from', __('Every day chosen is a Saturday or a Sunday.'));
+
+                    return;
+                }
+
                 $blocking = array_values(array_filter(
                     app(PlanningConflicts::class)->check(
                         $this->userIds(),

@@ -3,14 +3,17 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Services\UiFirstTranslationLoader;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Translation\FileLoader;
 use Illuminate\Validation\Rules\Password;
 use Inertia\ExceptionResponse;
 use Inertia\Inertia;
@@ -22,7 +25,19 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->extend('translation.loader', function (FileLoader $loader): UiFirstTranslationLoader {
+            $uiFirst = new UiFirstTranslationLoader($this->app->make(Filesystem::class), $loader->paths());
+
+            foreach ($loader->jsonPaths() as $path) {
+                $uiFirst->addJsonPath($path);
+            }
+
+            foreach ($loader->namespaces() as $namespace => $hint) {
+                $uiFirst->addNamespace($namespace, $hint);
+            }
+
+            return $uiFirst;
+        });
     }
 
     /**
@@ -65,7 +80,7 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * App UI strings live in lang/ui/{locale}.json, apart from the laravel-lang files.
+     * App UI strings live in lang/ui/{locale}.json, apart from the laravel-lang files, and win over them.
      */
     protected function configureTranslations(): void
     {

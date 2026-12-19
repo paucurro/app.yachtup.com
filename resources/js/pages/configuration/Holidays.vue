@@ -91,9 +91,10 @@ function openForm(holiday: Holiday | null) {
             :empty-title="$t('No holidays this year.')"
         >
             <template #cell-date="{ row }">
-                <span class="whitespace-nowrap capitalize">{{
-                    formatDay(row.date)
-                }}</span>
+                <span
+                    class="inline-block whitespace-nowrap first-letter:uppercase"
+                    >{{ formatDay(row.date) }}</span
+                >
             </template>
             <template #cell-name="{ row }">
                 <span class="font-medium">{{ row.name }}</span>
@@ -137,7 +138,9 @@ function openForm(holiday: Holiday | null) {
                     class="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4"
                 >
                     <div class="grid min-w-0 flex-1 gap-0.5">
-                        <p class="text-sm text-muted-foreground capitalize">
+                        <p
+                            class="text-sm text-muted-foreground first-letter:uppercase"
+                        >
                             {{ formatDay(row.date) }}
                         </p>
                         <p class="truncate font-medium">

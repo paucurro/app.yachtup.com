@@ -58,6 +58,20 @@ test('planning technicians for some days creates one row per technician and week
         ->created_by->toBe($this->office->id);
 });
 
+test('a single day chosen is planned even on a weekend, and a range of weekend days only says so', function () {
+    // Saturday 8 May 2027, with "skip weekends" left on.
+    $this->actingAs($this->office)
+        ->post(route('work-orders.assignments.store', $this->workOrder), planPayload([$this->technician->id], ['from' => '2027-05-08', 'to' => '2027-05-08']))
+        ->assertSessionHasNoErrors()
+        ->assertInertiaFlash('toast.message', 'Un día planificado.');
+
+    $this->actingAs($this->office)
+        ->post(route('work-orders.assignments.store', $this->workOrder), planPayload([$this->technician->id], ['from' => '2027-05-15', 'to' => '2027-05-16']))
+        ->assertSessionHasErrors(['from' => 'Todos los días elegidos son sábado o domingo.']);
+
+    expect($this->workOrder->assignments()->count())->toBe(1);
+});
+
 test('the first assignment moves a pending job to planned automatically', function () {
     $this->actingAs($this->office)
         ->post(route('work-orders.assignments.store', $this->workOrder), planPayload([$this->technician->id]));
