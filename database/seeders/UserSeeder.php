@@ -10,7 +10,7 @@ use Illuminate\Database\Seeder;
 class UserSeeder extends Seeder
 {
     /**
-     * Demo staff. All passwords are "password".
+     * Demo staff. All passwords are "".
      */
     public function run(): void
     {
