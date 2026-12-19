@@ -4,8 +4,12 @@ namespace App\Services;
 
 use App\Enums\TimeEntryType;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Str;
+use OpenSpout\Common\Entity\Cell;
+use OpenSpout\Common\Entity\Cell\StringCell;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\Style;
+use OpenSpout\Writer\XLSX\Options;
 use OpenSpout\Writer\XLSX\Writer;
 
 /**
@@ -20,16 +24,17 @@ class HoursSpreadsheet
      */
     public function write(CarbonImmutable $from, CarbonImmutable $to, ?int $userId, string $groupBy): string
     {
-        $path = tempnam(sys_get_temp_dir(), 'horas').'.xlsx';
+        $folder = TemporaryFolder::path();
+        $path = $folder.DIRECTORY_SEPARATOR.Str::uuid().'.xlsx';
         $bold = new Style(fontBold: true);
         $hoursStyle = new Style(format: '0.00');
         $types = TimeEntryType::cases();
 
-        $writer = new Writer;
+        $writer = new Writer(new Options(tempFolder: $folder));
         $writer->openToFile($path);
 
         $writer->getCurrentSheet()->setName($this->sheetName('Summary'));
-        $writer->addRow(Row::fromValuesWithStyle([
+        $writer->addRow($this->row([
             $this->text($groupBy === 'job' ? 'Job' : 'Technician'),
             ...($groupBy === 'job' ? [$this->text('Client').' · '.$this->text('Boat')] : []),
             ...array_map(fn (TimeEntryType $type) => $type->label().' (h)', $types),
@@ -39,7 +44,7 @@ class HoursSpreadsheet
         ], $bold));
 
         foreach ($this->hours->summary($from, $to, $userId, $groupBy) as $row) {
-            $writer->addRow(Row::fromValuesWithStyles([
+            $writer->addRow($this->row([
                 $row['name'],
                 ...($groupBy === 'job' ? [$row['detail'] ?? ''] : []),
                 ...array_map(fn (TimeEntryType $type) => round($row['minutes'][$type->value] / 60, 2), $types),
@@ -50,7 +55,7 @@ class HoursSpreadsheet
         }
 
         $writer->addNewSheetAndMakeItCurrent()->setName($this->sheetName('Time slots'));
-        $writer->addRow(Row::fromValuesWithStyle(array_map(fn (string $key) => $this->text($key), [
+        $writer->addRow($this->row(array_map(fn (string $key) => $this->text($key), [
             'Date', 'Technician', 'Job', 'Client', 'Boat', 'Type', 'Start', 'End', 'Minutes', 'Hours', 'Vehicle', 'Driver', 'Report',
         ]), $bold));
 
@@ -58,7 +63,7 @@ class HoursSpreadsheet
             $report = $entry->report;
             $minutes = $entry->minutes() ?? 0;
 
-            $writer->addRow(Row::fromValuesWithStyles([
+            $writer->addRow($this->row([
                 $report->date->toDateString(),
                 $report->user->name,
                 "{$report->workOrder->code} · {$report->workOrder->title}",
@@ -78,6 +83,25 @@ class HoursSpreadsheet
         $writer->close();
 
         return $path;
+    }
+
+    /**
+     * Text is always written as text: a job, client or boat name starting with "=" must
+     * not become a formula when the file is opened in Excel.
+     *
+     * @param  list<string|int|float>  $values
+     * @param  Style|array<int, Style>  $styles  one style for the row or one per column
+     */
+    private function row(array $values, Style|array $styles = []): Row
+    {
+        $cells = [];
+
+        foreach ($values as $column => $value) {
+            $style = $styles instanceof Style ? $styles : ($styles[$column] ?? null);
+            $cells[] = is_string($value) ? new StringCell($value, $style) : Cell::fromValue($value, $style);
+        }
+
+        return new Row($cells);
     }
 
     /**

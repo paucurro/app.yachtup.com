@@ -2,6 +2,7 @@
 
 namespace App\Services\Factusol;
 
+use App\Services\TemporaryFolder;
 use DateTimeInterface;
 use Generator;
 use Illuminate\Support\Str;
@@ -131,7 +132,7 @@ class ClientSpreadsheet
         }
 
         // Empty rows are kept so row numbers in the report match the ones in Excel.
-        $reader = new Reader(new Options(SHOULD_PRESERVE_EMPTY_ROWS: true));
+        $reader = new Reader(new Options(SHOULD_PRESERVE_EMPTY_ROWS: true, tempFolder: TemporaryFolder::path()));
         $reader->open($this->path);
         $rows = [];
 

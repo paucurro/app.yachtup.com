@@ -5,6 +5,7 @@ namespace App\Http\Requests\Hours;
 use App\Enums\Role;
 use App\Http\Requests\FormRequest;
 use Carbon\CarbonImmutable;
+use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Validation\Rule;
 
 /**
@@ -33,20 +34,31 @@ class HoursReportRequest extends FormRequest
 
     public function from(): CarbonImmutable
     {
-        $from = $this->query('from');
-
-        return is_string($from) && $from !== '' && ($date = CarbonImmutable::createFromFormat('Y-m-d', $from)) !== null
-            ? $date->startOfDay()
-            : CarbonImmutable::today()->startOfMonth();
+        return $this->day('from') ?? CarbonImmutable::today()->startOfMonth();
     }
 
     public function to(): CarbonImmutable
     {
-        $to = $this->query('to');
+        return $this->day('to') ?? $this->from()->endOfMonth()->startOfDay();
+    }
 
-        return is_string($to) && $to !== '' && ($date = CarbonImmutable::createFromFormat('Y-m-d', $to)) !== null
-            ? $date->startOfDay()
-            : $this->from()->endOfMonth()->startOfDay();
+    /**
+     * The day in the query, or null when it is missing or not a Y-m-d date (the rules
+     * then report it; the rules themselves need a day to build the one-year limit).
+     */
+    private function day(string $key): ?CarbonImmutable
+    {
+        $value = $this->query($key);
+
+        if (! is_string($value) || $value === '') {
+            return null;
+        }
+
+        try {
+            return CarbonImmutable::createFromFormat('Y-m-d', $value)?->startOfDay();
+        } catch (InvalidFormatException) {
+            return null;
+        }
     }
 
     public function userId(): ?int
