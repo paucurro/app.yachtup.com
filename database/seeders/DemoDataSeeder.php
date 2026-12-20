@@ -152,13 +152,13 @@ class DemoDataSeeder extends Seeder
 
         $jobs = [
             ['Mestral', 'Mantenimiento de motor', 'Revisión de 500 horas', 'Cambio de aceite, filtros e impulsor del motor Yanmar.', WorkOrderStatus::Pending],
-            ['Xaloc', 'Antifouling y obra viva', 'Antifouling de temporada', 'Varada en el Club de Mar. Lijado y dos capas.', WorkOrderStatus::Pending],
+            ['Xaloc', 'Cambio de reductora', 'Cambio de reductora de babor', 'La reductora Kanzaki de babor hace ruido y pierde aceite. Montar la nueva y alinear el eje.', WorkOrderStatus::Pending],
             ['Seeadler', 'Electrónica y navegación', 'Instalación de plotter nuevo', 'Sustituir el plotter del puente alto y conectar la red NMEA 2000.', WorkOrderStatus::Pending],
-            ['Blue Horizon', 'Mantenimiento de motor', 'Revisión de motores antes del verano', null, WorkOrderStatus::Pending],
-            ['Sa Dragonera', 'Electricidad', 'Avería en el cargador de baterías', 'El cargador no carga con el barco conectado a puerto.', WorkOrderStatus::Pending],
-            ['Es Vedrà', 'Fontanería y sanitarios', 'WC de proa atascado', null, WorkOrderStatus::Pending],
-            ['Tagomago', 'Revisión de invernaje', 'Invernaje completo', 'Motores, generador, baterías y lona.', WorkOrderStatus::Finished],
-            ['Tramuntana', 'Reparación general', 'Cambio de cabos de amarre', null, WorkOrderStatus::Paid],
+            ['Blue Horizon', 'Hélices de maniobra', 'La hélice de proa apenas empuja', 'Hace ruido al girar a babor. Revisar pasador, hélice y escobillas.', WorkOrderStatus::Pending],
+            ['Sa Dragonera', 'Electricidad y baterías', 'Avería en el cargador de baterías', 'El cargador no carga con el barco conectado a puerto.', WorkOrderStatus::Pending],
+            ['Es Vedrà', 'Reparación de motor', 'El motor no arranca en frío', 'Tarda en arrancar y echa humo blanco. Revisar calentadores e inyectores.', WorkOrderStatus::Pending],
+            ['Tagomago', 'Mantenimiento de transmisión', 'Cambio de fuelles de los saildrive', 'Los dos saildrive Volvo: fuelles, aceite y ánodos.', WorkOrderStatus::Finished],
+            ['Silver Wake', 'Mantenimiento de generador', 'Revisión de los generadores', 'Aceite, filtros e impulsor de los dos Kohler.', WorkOrderStatus::Paid],
         ];
 
         foreach ($jobs as [$boatName, $typeName, $title, $description, $status]) {
@@ -188,14 +188,17 @@ class DemoDataSeeder extends Seeder
     }
 
     /**
-     * A planned week around today: some jobs with technicians and hours, one absence that
-     * blocks planning and one that only warns.
+     * A planned working week (this one, or the next one at weekends) with technicians and
+     * hours, a report sent on the last working day, one absence that blocks planning and
+     * one that only warns.
      */
     private function plan(AssignTechnicians $assignTechnicians, User $office): void
     {
         $technician = fn (string $email): User => User::query()->where('email', $email)->firstOrFail();
         $job = fn (string $title): WorkOrder => WorkOrder::query()->where('title', $title)->firstOrFail();
-        $monday = CarbonImmutable::today()->startOfWeek(CarbonInterface::MONDAY);
+        $today = CarbonImmutable::today();
+        $monday = $today->isWeekend() ? $today->next(CarbonInterface::MONDAY) : $today->startOfWeek(CarbonInterface::MONDAY);
+        $lastWorkday = $today->previousWeekday();
         $weekdays = fn (int $from, int $to): array => array_values(array_filter(
             array_map(fn (int $offset) => $monday->addDays($offset), range($from, $to)),
             fn (CarbonImmutable $day) => ! $day->isWeekend(),
@@ -203,8 +206,8 @@ class DemoDataSeeder extends Seeder
 
         $assignTechnicians->handle($job('Revisión de 500 horas'), [$technician('tecnico@yachtup.test')->id], $weekdays(0, 1), '08:00', '13:00', $office);
         $assignTechnicians->handle($job('Avería en el cargador de baterías'), [$technician('tecnico@yachtup.test')->id], $weekdays(1, 1), '15:00', '18:00', $office);
-        $assignTechnicians->handle($job('Antifouling de temporada'), [$technician('biel.mas@yachtup.test')->id, $technician('james.walker@yachtup.test')->id], $weekdays(2, 4), null, null, $office);
-        $assignTechnicians->handle($job('Instalación de plotter nuevo'), [$technician('lukas.becker@yachtup.test')->id], $weekdays(0, 0), '09:00', '14:00', $office);
+        $assignTechnicians->handle($job('Cambio de reductora de babor'), [$technician('biel.mas@yachtup.test')->id, $technician('james.walker@yachtup.test')->id], $weekdays(2, 4), null, null, $office);
+        $assignTechnicians->handle($job('Instalación de plotter nuevo'), [$technician('lukas.becker@yachtup.test')->id], [$lastWorkday], '09:00', '14:00', $office);
 
         $service = $job('Revisión de 500 horas');
 
@@ -217,7 +220,7 @@ class DemoDataSeeder extends Seeder
             ]);
         }
 
-        $this->report($technician('lukas.becker@yachtup.test'), $job('Instalación de plotter nuevo'), $monday);
+        $this->report($technician('lukas.becker@yachtup.test'), $job('Instalación de plotter nuevo'), $lastWorkday);
 
         $vacation = AbsenceType::query()->where('name', 'Vacaciones')->firstOrFail();
         $training = AbsenceType::query()->where('name', 'Formación')->firstOrFail();
@@ -273,45 +276,45 @@ class DemoDataSeeder extends Seeder
     {
         return [
             // Nautic Rentals Mallorca: charter fleet in Palma.
-            ['D-0001', 'Mestral', 'Beneteau Oceanis 46.1', '7ª PM-1-101-21', 'Club de Mar Mallorca', 'C', '14', 'yanmar_4jh', 'Antifouling Hempel Mille NCT negro. Ánodos de eje 30 mm.'],
-            ['D-0001', 'Xaloc', 'Lagoon 450', '7ª PM-1-102-21', 'Club de Mar Mallorca', 'C', '15', 'yanmar_4jh', 'Dos motores. Antifouling International Micron 350 azul.'],
-            ['D-0001', 'Garbí', 'Bavaria C45', '7ª PM-1-118-22', 'Club de Mar Mallorca', 'C', '16', 'volvo_d2', 'Antifouling Hempel Mille NCT negro.'],
-            ['D-0001', 'Llebeig', 'Dufour 430 Grand Large', '7ª PM-1-131-22', 'Club de Mar Mallorca', 'C', '17', 'volvo_d2', 'Velas North Sails. Sikaflex 291i para herrajes.'],
-            ['D-0001', 'Migjorn', 'Hanse 418', '7ª PM-1-140-23', 'Club de Mar Mallorca', 'C', '18', 'yanmar_3ym', 'Antifouling International Micron 350 negro.'],
+            ['D-0001', 'Mestral', 'Beneteau Oceanis 46.1', '7ª PM-1-101-21', 'Club de Mar Mallorca', 'C', '14', 'yanmar_4jh', 'Reductora Kanzaki KM4A: aceite ATF 1,7 l. Ánodo de eje 30 mm.'],
+            ['D-0001', 'Xaloc', 'Lagoon 450', '7ª PM-1-102-21', 'Club de Mar Mallorca', 'C', '15', 'yanmar_4jh', 'Dos motores con reductora Kanzaki KM35P: aceite ATF 2,5 l cada una.'],
+            ['D-0001', 'Garbí', 'Bavaria C45', '7ª PM-1-118-22', 'Club de Mar Mallorca', 'C', '16', 'volvo_d2', 'Saildrive Volvo 130S: aceite 15W-40 3 l. Fuelle cambiado en 2024.'],
+            ['D-0001', 'Llebeig', 'Dufour 430 Grand Large', '7ª PM-1-131-22', 'Club de Mar Mallorca', 'C', '17', 'volvo_d2', 'Saildrive Volvo 150S. Baterías de servicio AGM 3 x 115 Ah.'],
+            ['D-0001', 'Migjorn', 'Hanse 418', '7ª PM-1-140-23', 'Club de Mar Mallorca', 'C', '18', 'yanmar_3ym', 'Saildrive Yanmar SD25: aceite 2,2 l. Correa del alternador Yanmar 129612-42290.'],
             // Hans Müller: private owner in Andratx.
-            ['D-0002', 'Seeadler', 'Princess V58', '7ª PM-1-203-19', 'Club de Vela Port d\'Andratx', 'A', '8', 'volvo_ips600_x2', 'Generador Onan 11 kW. Teca del flybridge con Teak Wonder.'],
-            ['D-0002', 'Möwe', 'Williams Turbojet 385', '7ª PM-7-204-19', 'Club de Vela Port d\'Andratx', 'A', '8 (auxiliar)', 'yamaha_f100', 'Auxiliar del Seeadler. Turbina Rotax: aceite 5W-40.'],
+            ['D-0002', 'Seeadler', 'Princess V58', '7ª PM-1-203-19', 'Club de Vela Port d\'Andratx', 'A', '8', 'volvo_ips600_x2', 'Generador Onan 11 kW. Electrónica Garmin con red NMEA 2000.'],
+            ['D-0002', 'Möwe', 'Williams Turbojet 385', '7ª PM-7-204-19', 'Club de Vela Port d\'Andratx', 'A', '8 (auxiliar)', 'yamaha_f100', 'Turbina Rotax: aceite 5W-40. Batería de arranque 70 Ah.'],
             // Blue Horizon Yachting: British crew in Puerto Portals.
-            ['D-0003', 'Blue Horizon', 'Sunseeker Manhattan 55', 'GBR-55120', 'Puerto Portals', 'B', '32', 'volvo_d6_x2', 'Generador Kohler 13 kW. Pulido de casco con Starbrite.'],
-            ['D-0003', 'Silver Wake', 'Sunseeker Predator 74', 'GBR-74311', 'Puerto Portals', 'A', '5', 'man_v8_x2', 'Dos generadores Kohler. Antifouling Hempel Silic One.'],
-            ['D-0003', 'Little Wake', 'Williams Sportjet 435', 'GBR-T4312', 'Puerto Portals', 'A', '5 (auxiliar)', 'yamaha_f100', 'Auxiliar del Silver Wake.'],
+            ['D-0003', 'Blue Horizon', 'Sunseeker Manhattan 55', 'GBR-55120', 'Puerto Portals', 'B', '32', 'volvo_d6_x2', 'Generador Kohler 13 kW. Reductoras ZF 286: aceite ATF 4 l cada una.'],
+            ['D-0003', 'Silver Wake', 'Sunseeker Predator 74', 'GBR-74311', 'Puerto Portals', 'A', '5', 'man_v8_x2', 'Dos generadores Kohler. Reductoras ZF 665: aceite ATF 9 l cada una.'],
+            ['D-0003', 'Little Wake', 'Williams Sportjet 435', 'GBR-T4312', 'Puerto Portals', 'A', '5 (auxiliar)', 'yamaha_f100', 'Auxiliar del Silver Wake. Ánodo del motor cada temporada.'],
             // Margalida Serra: traditional llaüt in Sóller.
-            ['D-0004', 'Sa Dragonera', 'Llaüt Menorquí 8 m', '7ª PM-2-310-05', 'Port de Sóller', null, '41', 'yanmar_3ym', 'Casco de madera: masilla epoxi y pintura de esmalte blanco.'],
-            ['D-0004', 'Es Cornadors', 'Sasga Menorquín 34', '7ª PM-2-322-16', 'Port de Sóller', null, '42', 'volvo_d2', 'Antifouling International Cruiser Uno rojo.'],
+            ['D-0004', 'Sa Dragonera', 'Llaüt Menorquí 8 m', '7ª PM-2-310-05', 'Port de Sóller', null, '41', 'yanmar_3ym', 'Reductora Kanzaki KM2P: aceite ATF 0,4 l. Cargador Victron 12/30.'],
+            ['D-0004', 'Es Cornadors', 'Sasga Menorquín 34', '7ª PM-2-322-16', 'Port de Sóller', null, '42', 'volvo_d2', 'Reductora ZF 25: aceite ATF 2,4 l. Ánodo de eje 25 mm.'],
             // Charter Pitiusas: Ibiza charter fleet.
-            ['D-0005', 'Es Vedrà', 'Jeanneau Sun Odyssey 440', '7ª IB-1-55-20', 'Marina Ibiza', 'D', '3', 'yanmar_4jh', 'Antifouling Hempel Mille NCT azul.'],
-            ['D-0005', 'Tagomago', 'Fountaine Pajot Isla 40', '7ª IB-1-56-21', 'Marina Botafoc', 'E', '12', 'volvo_d2', 'Dos motores. Placas solares 4 x 300 W.'],
-            ['D-0005', 'Es Palmador', 'Lagoon 42', '7ª IB-1-63-22', 'Marina Botafoc', 'E', '13', 'yanmar_4jh', 'Dos motores. Desalinizadora Schenker 60 l/h.'],
-            ['D-0005', 'Conillera', 'Beneteau Oceanis 40.1', '7ª IB-1-70-23', 'Club Náutico Sant Antoni', 'B', '27', 'yanmar_3ym', 'Antifouling Hempel Mille NCT negro.'],
-            ['D-0005', 'Sa Talaia', 'Azimut 55 Fly', '7ª IB-1-48-18', 'Ibiza Magna', 'A', '9', 'cat_c12_x2', 'Generador Onan 13,5 kW. Estabilizador Seakeeper 9.'],
+            ['D-0005', 'Es Vedrà', 'Jeanneau Sun Odyssey 440', '7ª IB-1-55-20', 'Marina Ibiza', 'D', '3', 'yanmar_4jh', 'Saildrive Yanmar SD60: aceite 2,8 l. Calentadores Yanmar 119717-77800.'],
+            ['D-0005', 'Tagomago', 'Fountaine Pajot Isla 40', '7ª IB-1-56-21', 'Marina Botafoc', 'E', '12', 'volvo_d2', 'Dos saildrive Volvo 130S. Placas solares 4 x 300 W con regulador Victron MPPT.'],
+            ['D-0005', 'Es Palmador', 'Lagoon 42', '7ª IB-1-63-22', 'Marina Botafoc', 'E', '13', 'yanmar_4jh', 'Dos saildrive Yanmar SD60. Desalinizadora Schenker 60 l/h.'],
+            ['D-0005', 'Conillera', 'Beneteau Oceanis 40.1', '7ª IB-1-70-23', 'Club Náutico Sant Antoni', 'B', '27', 'yanmar_3ym', 'Saildrive Yanmar SD20. Piloto automático Raymarine Evolution.'],
+            ['D-0005', 'Sa Talaia', 'Azimut 55 Fly', '7ª IB-1-48-18', 'Ibiza Magna', 'A', '9', 'cat_c12_x2', 'Generador Onan 13,5 kW. Reductoras ZF 325: aceite ATF 5,5 l cada una.'],
             // Club Nàutic Ciutadella: club boats.
-            ['D-0006', 'Tramuntana', 'Bavaria C42', '7ª MH-1-77-18', 'Port de Ciutadella', null, '22', 'volvo_d2', 'Antifouling International Micron 350 negro.'],
-            ['D-0006', 'Neguit', 'Zodiac Pro 650', '7ª MH-6-80-20', 'Port de Ciutadella', null, '23', 'mercury_150', 'Neumática de neopreno-hypalon. Pegamento Bostik 2402.'],
-            ['D-0006', 'Ses Voltes', 'Menorquín 120', '7ª MH-2-81-15', 'Port de Ciutadella', null, '24', 'volvo_d6_x2', 'Antifouling Hempel Hard Racing blanco.'],
+            ['D-0006', 'Tramuntana', 'Bavaria C42', '7ª MH-1-77-18', 'Port de Ciutadella', null, '22', 'volvo_d2', 'Saildrive Volvo 130S. Electrónica B&G Zeus con radar Halo.'],
+            ['D-0006', 'Neguit', 'Zodiac Pro 650', '7ª MH-6-80-20', 'Port de Ciutadella', null, '23', 'mercury_150', 'Fueraborda Mercury 150: aceite de cola 0,7 l. Batería de arranque 90 Ah.'],
+            ['D-0006', 'Ses Voltes', 'Menorquín 120', '7ª MH-2-81-15', 'Port de Ciutadella', null, '24', 'volvo_d6_x2', 'Reductoras ZF 286: aceite ATF 4 l cada una. Ánodos de aluminio.'],
             // Yates Llevant: Alcúdia and Pollença.
-            ['D-0007', 'Aucanada', 'Astondoa 52 GLX', '7ª PM-1-401-17', 'Alcudiamar', 'D', '41', 'cat_c12_x2', 'Generador Onan 11 kW. Teca en bañera.'],
-            ['D-0007', 'Formentor', 'Rodman 1250', '7ª PM-1-402-14', 'Club Nàutic Port de Pollença', 'C', '7', 'volvo_d6_x2', 'Barco de pesca-paseo. Ánodos de aluminio.'],
-            ['D-0007', 'Cap Pinar', 'Quicksilver Activ 805 Open', '7ª PM-7-405-22', 'Alcudiamar', 'F', '62', 'mercury_150', 'Dos motores fueraborda Mercury 150.'],
+            ['D-0007', 'Aucanada', 'Astondoa 52 GLX', '7ª PM-1-401-17', 'Alcudiamar', 'D', '41', 'cat_c12_x2', 'Generador Onan 11 kW. Reductoras ZF 500: aceite ATF 6 l cada una.'],
+            ['D-0007', 'Formentor', 'Rodman 1250', '7ª PM-1-402-14', 'Club Nàutic Port de Pollença', 'C', '7', 'volvo_d6_x2', 'Reductoras ZF 286. Sonda Furuno y radar de 4 kW.'],
+            ['D-0007', 'Cap Pinar', 'Quicksilver Activ 805 Open', '7ª PM-7-405-22', 'Alcudiamar', 'F', '62', 'mercury_150', 'Dos fueraborda Mercury 150: aceite de cola 0,7 l cada uno.'],
             // Pierre Lefèvre: Menorca.
-            ['D-0008', 'Fornells', 'Hallberg-Rassy 44', 'FRA-44877', 'Port de Fornells', null, '11', 'volvo_d2', 'Velas de crucero. Mástil Seldén: revisar crucetas.'],
-            ['D-0008', 'L\'Illa', 'Capelli Tempest 40', 'FRA-T4021', 'Port de Maó', 'P', '19', 'mercury_150', 'Dos motores Mercury Verado. Hypalon gris.'],
+            ['D-0008', 'Fornells', 'Hallberg-Rassy 44', 'FRA-44877', 'Port de Fornells', null, '11', 'volvo_d2', 'Reductora ZF 25. Molinete Lewmar y cargador Mastervolt.'],
+            ['D-0008', 'L\'Illa', 'Capelli Tempest 40', 'FRA-T4021', 'Port de Maó', 'P', '19', 'mercury_150', 'Dos motores Mercury Verado: aceite de cola 0,9 l cada uno.'],
             // Sail & Sun Charter: Palma, Cala d'Or and Port Adriano.
-            ['D-0009', 'Calma', 'Jeanneau Sun Odyssey 410', '7ª PM-1-501-21', 'Marina Port de Mallorca', 'B', '33', 'yanmar_3ym', 'Antifouling International Micron 350 azul.'],
-            ['D-0009', 'Brisa', 'Bali 4.2', '7ª PM-1-502-21', 'Port Adriano', 'D', '14', 'yanmar_4jh', 'Dos motores. Desalinizadora Dessalator 60 l/h.'],
-            ['D-0009', 'Mar de Fons', 'X-Yachts X4.6', '7ª PM-1-509-22', 'Real Club Náutico de Palma', 'E', '21', 'yanmar_4jh', 'Velas de regata Quantum. Antifouling Hempel Hard Racing negro.'],
-            ['D-0009', 'Caló', 'Pardo 43', '7ª PM-1-515-23', 'Marina de Cala d\'Or', 'A', '12', 'volvo_ips600_x2', 'Generador Fischer Panda 8 kW.'],
+            ['D-0009', 'Calma', 'Jeanneau Sun Odyssey 410', '7ª PM-1-501-21', 'Marina Port de Mallorca', 'B', '33', 'yanmar_3ym', 'Saildrive Yanmar SD25. Plotter Raymarine Axiom 9.'],
+            ['D-0009', 'Brisa', 'Bali 4.2', '7ª PM-1-502-21', 'Port Adriano', 'D', '14', 'yanmar_4jh', 'Dos saildrive Yanmar SD60. Desalinizadora Dessalator 60 l/h.'],
+            ['D-0009', 'Mar de Fons', 'X-Yachts X4.6', '7ª PM-1-509-22', 'Real Club Náutico de Palma', 'E', '21', 'yanmar_4jh', 'Saildrive Yanmar SD60. Instrumentos B&G H5000.'],
+            ['D-0009', 'Caló', 'Pardo 43', '7ª PM-1-515-23', 'Marina de Cala d\'Or', 'A', '12', 'volvo_ips600_x2', 'Generador Fischer Panda 8 kW. Aceite de transmisión IPS: 6 l cada una.'],
             // Sophie Bauer: Formentera.
-            ['D-0010', 'Illetes', 'Axopar 37 Sun-Top', '7ª IB-7-610-23', 'Marina de Formentera', 'C', '8', 'mercury_150', 'Dos motores Mercury. Pulido de gelcoat al final de temporada.'],
+            ['D-0010', 'Illetes', 'Axopar 37 Sun-Top', '7ª IB-7-610-23', 'Marina de Formentera', 'C', '8', 'mercury_150', 'Dos motores Mercury: aceite de cola 0,9 l cada uno. Baterías de litio 2 x 100 Ah.'],
         ];
     }
 }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\ClearCachesController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\CalendarController;
@@ -122,6 +123,8 @@ Route::middleware('auth')->group(function () {
             ->middleware('throttle:6,1')
             ->name('users.send-access');
         Route::inertia('configuracion', 'configuration/Index')->name('configuration.index');
+        // Same commands as cart.bat, for servers without a console.
+        Route::get('cart', ClearCachesController::class)->middleware('throttle:6,1')->name('cart');
 
         Route::prefix('configuracion')->group(function () {
             Route::resource('vehiculos', VehicleController::class)

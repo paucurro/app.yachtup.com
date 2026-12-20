@@ -29,8 +29,8 @@ test('the demo data covers every role and the four islands', function () {
         ->toBe(['Formentera', 'Ibiza', 'Mallorca', 'Menorca'])
         ->and(Vehicle::query()->count())->toBe(5)
         ->and(AbsenceType::query()->where('blocks_assignment', true)->count())->toBe(3)
-        ->and(WorkOrderType::query()->where('mode', 'campos')->count())->toBe(3)
-        ->and(WorkOrderType::query()->count())->toBe(7);
+        ->and(WorkOrderType::query()->where('mode', 'campos')->count())->toBe(9)
+        ->and(WorkOrderType::query()->count())->toBe(11);
 });
 
 test('seeding twice does not duplicate data', function () {
@@ -62,6 +62,14 @@ test('the demo jobs are consecutive and keep their status history', function () 
         ->and(WorkOrder::query()->where('status', WorkOrderStatus::InProgress)->count())->toBe(1)
         ->and(Report::query()->where('status', ReportStatus::Submitted)->count())->toBe(1)
         ->and(Report::query()->sole()->timeEntries()->count())->toBe(3);
+});
+
+test('at weekends the demo week is the next one and the sent report stays on friday', function () {
+    Carbon::setTestNow('2027-03-14 10:00');
+    $this->seed(DatabaseSeeder::class);
+
+    expect(WorkOrderAssignment::query()->whereHas('report')->sole()->date->toDateString())->toBe('2027-03-12')
+        ->and(WorkOrderAssignment::query()->whereDoesntHave('report')->min('date'))->toStartWith('2027-03-15');
 });
 
 test('demo users can log in with the documented password', function () {

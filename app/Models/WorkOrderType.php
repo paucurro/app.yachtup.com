@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A kind of job (engine service, antifouling…) and the form its report uses.
+ * A kind of job (engine service, gearbox change…) and the form its report uses.
  *
  * The key of a field never changes once created, so reports keep their answers
  * when a label is renamed.

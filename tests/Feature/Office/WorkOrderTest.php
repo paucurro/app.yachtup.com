@@ -149,7 +149,7 @@ test('only pending jobs can be deleted', function () {
 test('jobs can be searched by boat name and filtered by status and type', function () {
     $type = WorkOrderType::factory()->create();
     $boat = Boat::factory()->create(['name' => 'Tramuntana']);
-    WorkOrder::factory()->for($boat->client)->for($boat)->for($type, 'type')->status(WorkOrderStatus::Planned)->create(['title' => 'Antifouling']);
+    WorkOrder::factory()->for($boat->client)->for($boat)->for($type, 'type')->status(WorkOrderStatus::Planned)->create(['title' => 'Cambio de reductora']);
     WorkOrder::factory()->for($boat->client)->for($boat)->for($type, 'type')->create(['title' => 'Generador']);
     WorkOrder::factory()->for($type, 'type')->status(WorkOrderStatus::Planned)->create();
 
@@ -158,7 +158,7 @@ test('jobs can be searched by boat name and filtered by status and type', functi
         ->assertInertia(fn (Assert $page) => $page
             ->component('work-orders/Index')
             ->has('workOrders.data', 1)
-            ->where('workOrders.data.0.title', 'Antifouling')
+            ->where('workOrders.data.0.title', 'Cambio de reductora')
             ->where('workOrders.data.0.boat.name', 'Tramuntana')
             ->where('workOrders.data.0.status.label', 'Planificado'));
 });

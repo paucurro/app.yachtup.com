@@ -17,7 +17,7 @@ class WorkOrderTypeFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => fake()->unique()->randomElement(['Mantenimiento motor', 'Antifouling', 'Electricidad', 'Fontanería', 'Carpintería', 'Velas', 'Electrónica', 'Pulido']).' '.fake()->unique()->numberBetween(1, 9999),
+            'name' => fake()->unique()->randomElement(['Mantenimiento de motor', 'Reparación de motor', 'Reductora', 'Mandos electrónicos', 'Transmisión', 'Hélice de proa', 'Estabilizadores', 'Generador']).' '.fake()->unique()->numberBetween(1, 9999),
             'color' => fake()->hexColor(),
             'mode' => WorkOrderTypeMode::FreeText,
             'fields_schema' => null,

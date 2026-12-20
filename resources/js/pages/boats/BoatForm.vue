@@ -267,7 +267,7 @@ function submit() {
                 :label="$t('Materials')"
                 for="boat-materials"
                 :error="error('tech_sheet.materials')"
-                :hint="$t('Antifouling, sealants, specific parts…')"
+                :hint="$t('Gearbox oil, belts, anodes, specific parts…')"
             >
                 <Textarea
                     id="boat-materials"

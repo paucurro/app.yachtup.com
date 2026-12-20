@@ -61,7 +61,7 @@ test('a wrong date falls back to today', function () {
 test('the board shows active technicians with their jobs, absences and holidays', function () {
     $ana = User::factory()->technician()->create(['name' => 'Ana']);
     User::factory()->technician()->inactive()->create();
-    $workOrder = WorkOrder::factory()->create(['title' => 'Antifouling']);
+    $workOrder = WorkOrder::factory()->create(['title' => 'Cambio de reductora']);
     WorkOrderAssignment::factory()->for($workOrder)->for($ana)->on('2027-05-04', '08:00', '12:00')->create();
     Absence::factory()->for($ana)->on('2027-05-06')->create();
     Holiday::factory()->create(['date' => '2027-05-07', 'name' => 'Festa des Moros']);
@@ -74,7 +74,7 @@ test('the board shows active technicians with their jobs, absences and holidays'
             ->where('board.days.2.is_today', true)
             ->where('board.days.4.holidays', ['Festa des Moros'])
             ->where('board.days.5.is_weekend', true)
-            ->where('board.rows.0.cells.2027-05-04.assignments.0.title', 'Antifouling')
+            ->where('board.rows.0.cells.2027-05-04.assignments.0.title', 'Cambio de reductora')
             ->where('board.rows.0.cells.2027-05-04.assignments.0.starts_at', '08:00')
             ->where('board.rows.0.cells.2027-05-04.assignments.0.boat', $workOrder->boat->name)
             ->has('board.rows.0.cells.2027-05-06.absences', 1));

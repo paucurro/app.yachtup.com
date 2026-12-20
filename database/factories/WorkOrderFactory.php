@@ -27,8 +27,8 @@ class WorkOrderFactory extends Factory
             'boat_id' => fn (array $attributes) => Boat::factory()->create(['client_id' => $attributes['client_id']])->id,
             'work_order_type_id' => WorkOrderType::factory(),
             'title' => fake()->randomElement([
-                'Revisión de motores', 'Cambio de ánodos', 'Antifouling y pulido de casco',
-                'Avería en el generador', 'Instalación de plotter', 'Revisión del aire acondicionado',
+                'Revisión de motores', 'Cambio de ánodos', 'Cambio de reductora',
+                'Avería en el generador', 'Instalación de plotter', 'Calibración de los mandos ZF',
             ]),
             'description' => fake()->optional()->sentence(12),
             'status' => WorkOrderStatus::Pending,
